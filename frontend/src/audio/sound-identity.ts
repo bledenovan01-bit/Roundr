@@ -10,6 +10,7 @@ export function soundPreviewContext(preference: SoundPreference): SoundContext |
 }
 export function soundAsset(key: SoundKey, context?: SoundContext): SoundAsset {
   if (key === "final" && context === "freeEnd") return "free-final";
-  if (key === "gong" && (context === "periodEnd" || context === "freeTransition")) return "prep";
+  // Legacy period preference "gong" resolves to the sports buzzer at boundaries.
+  if (key === "gong" && (context === "periodEnd" || context === "freeTransition")) return "final";
   return key;
 }

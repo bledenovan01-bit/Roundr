@@ -3,14 +3,14 @@
 import { getPreferences } from "@/src/store/preferences";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 
-import { soundAsset, type SoundKey, type SoundAsset, type SoundContext } from "./sound-identity";
+import { soundAsset, soundPreviewContext, type SoundKey, type SoundAsset, type SoundContext, type SoundPreference } from "./sound-identity";
 export type { SoundKey } from "./sound-identity";
 export const SOUND_CATALOG: {key:SoundKey; title:string; role:string; duration:number}[] = [
-  {key:"whistle",title:"Metal Whistle",role:"Début du match, alternative pour fin et but",duration:0.8},
-  {key:"final",title:"Metal Whistle · fin",role:"Fin du match · deux coups courts et un long",duration:1.737936507936508},
-  {key:"alert",title:"Millerntor Stadium · but",role:"But marqué · B1 V2",duration:2.4},
-  {key:"prep",title:"Hint · transition",role:"Équipes à préparer et transitions",duration:0.265},
-  {key:"gong",title:"Digital Interface Alert 20",role:"Alertes temporelles ; Hint pour les transitions",duration:0.552},
+  {key:"whistle",title:"Buzzer sportif — départ",role:"Coup d'envoi et reprise de période",duration:2.606643990929705},
+  {key:"final",title:"Buzzer sportif — fin",role:"Fin de match, période, étape ou chrono libre",duration:2.606643990929705},
+  {key:"alert",title:"Goal Horn prolongé",role:"But marqué",duration:2.037823129251701},
+  {key:"prep",title:"Airplane Cabin Chime",role:"Échauffement et appel des équipes uniquement",duration:2.237256235827664},
+  {key:"gong",title:"Vibraphone grave",role:"Alertes 1 minute et 30 secondes",duration:1.647301587301587},
 ];
 
 const SOURCES: Record<SoundAsset, number> = {
@@ -23,6 +23,25 @@ const SOURCES: Record<SoundAsset, number> = {
   // Selected E1 resource, reserved: no confirmation event exists in this base.
   confirmation: require("../../assets/sounds/confirmation.wav"),
 };
+
+/** Display each audible choice once, even though saved aliases stay valid.
+ * If an existing selection uses an alias, retain its value (do not migrate it).
+ */
+export function soundOptions(preference: SoundPreference, selected: SoundKey | "off") {
+  const choices = new Map<string, {value:SoundKey | "off"; label:string}>();
+  choices.set("off", {value:"off", label:"Aucun son"});
+  const preferredBuzzer = preference === "periodSound" || preference === "endSound" ? "final" : "whistle";
+  for (const item of SOUND_CATALOG) {
+    const asset = soundAsset(item.key, soundPreviewContext(preference));
+    const buzzer = asset === "whistle" || asset === "final" || asset === "free-final";
+    const family = buzzer ? "buzzer" : asset;
+    const existing = choices.get(family);
+    if (!existing || item.key === selected || (buzzer && existing.value !== selected && item.key === preferredBuzzer)) {
+      choices.set(family, {value:item.key, label:buzzer ? "Buzzer sportif" : item.title});
+    }
+  }
+  return [...choices.values()];
+}
 
 const players: Partial<Record<SoundAsset, AudioPlayer>> = {};
 let modeReady = false;

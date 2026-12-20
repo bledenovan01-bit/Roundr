@@ -1,17 +1,17 @@
 import { soundAsset, soundPreviewContext, type SoundKey, type SoundPreference } from "../src/audio/sound-identity";
 const builtin = (process as unknown as { getBuiltinModule: (id: string) => any }).getBuiltinModule;
 const assert = builtin("assert/strict");
-const fs = builtin("fs"), path = builtin("path"), crypto = builtin("crypto"), Buffer = builtin("buffer").Buffer;
+const fs = builtin("fs"), path = builtin("path"), crypto = builtin("crypto");
 const root = path.join(path.dirname(process.argv[1]), "../assets/sounds");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "official-manifest.json"), "utf8"));
 // Approved bytes are pinned independently of the editable manifest.
 const approved: Record<string, string> = {
-  "whistle.wav": "a19433fc86d71e3349920b440be47d6f9f2256895715c5fe38ea46e9009abcca",
-  "final.wav": "0abfcb5a5d7b5245b2165ce14ab8d0aad3aa55377481efc30402b390868623a9",
-  "alert.wav": "ef40106105c9ddf44bbcde64c9ecfd8efc5b78aa05f65bad7766d6b67bd03729",
-  "gong.wav": "5b85713e97edf06d22cca3e59f6e48adedaefd7ca2c11520949ecb6decdfa11c",
-  "prep.wav": "2d56df605aea51d761272d93b0048b0df3375c119149f417aaaac4c11d32cec9",
-  "free-final.wav": "e533d9c3cb3251fb6a6268ade3793e2329574b3393fac7edaeec0841a19380a6",
+  "whistle.wav": "086cdf9bdfa95e276b83bdf98467005e547f40aecc29933bf1174f9ef1c9aecd",
+  "final.wav": "086cdf9bdfa95e276b83bdf98467005e547f40aecc29933bf1174f9ef1c9aecd",
+  "alert.wav": "c61ae5ccd68106e637d678bf54d1389dacd94c16b666f0fe300d184b919408cc",
+  "gong.wav": "28a186bad50d6de17424d06eae43a70ce54dcea08eff0b1466d270d72a76cd16",
+  "prep.wav": "213bddb0017dfacccb04ce97cebb0559846fe405ca89e7a7fcc54f8fd98374a0",
+  "free-final.wav": "086cdf9bdfa95e276b83bdf98467005e547f40aecc29933bf1174f9ef1c9aecd",
   "confirmation.wav": "41a603d2ae46827f4d1436522fc4fa78e341b02d6b3185032bdaa1e4ec4534e6",
 };
 assert.deepEqual(manifest.outputs.map((o: {file: string}) => o.file).sort(), Object.keys(approved).sort());
@@ -21,8 +21,8 @@ for (const key of ["alert", "whistle", "final", "prep", "gong"] as SoundKey[]) {
     if (key !== "gong" && key !== "final") assert.equal(soundAsset(key, context), key);
   }
 }
-assert.equal(soundAsset("gong", "periodEnd"), "prep");
-assert.equal(soundAsset("gong", "freeTransition"), "prep");
+assert.equal(soundAsset("gong", "periodEnd"), "final", "Historical period preference uses the buzzer, not the team chime");
+assert.equal(soundAsset("gong", "freeTransition"), "final");
 assert.equal(soundAsset("final", "freeEnd"), "free-final");
 assert.equal(soundAsset("gong", "freeEnd"), "gong");
 assert.equal(soundAsset("final", "periodEnd"), "final");
@@ -39,11 +39,19 @@ for (const output of manifest.outputs) {
   assert.equal((bytes.length - 44) / 176400, output.seconds);
   assert.ok(output.validatedPack && output.validatedMember);
   assert.ok(output.seconds > 0 && output.seconds <= 4);
+  if (!output.retained) {
+    let peak = 0;
+    for (let offset = 44; offset < bytes.length; offset += 2) peak = Math.max(peak, Math.abs(bytes.readInt16LE(offset)));
+    const peakDbFS = 20 * Math.log10(peak / 32768);
+    assert.ok(peakDbFS <= -0.99, `${output.file}: approved -1 dBFS ceiling`);
+    assert.ok(Math.abs(peakDbFS - output.peakDbFS) < 0.02, `${output.file}: measured peak matches pack`);
+  }
 }
-const hint = fs.readFileSync(path.join(root, "prep.wav")).subarray(44);
-const double = fs.readFileSync(path.join(root, "free-final.wav")).subarray(44);
-assert.deepEqual(double, Buffer.concat([hint, Buffer.alloc(Math.round(0.16 * 44100) * 4), hint]));
-const periodChoices = {whistle:"whistle",final:"final",alert:"alert",prep:"prep",gong:"prep"};
+const buzzer = fs.readFileSync(path.join(root, "whistle.wav"));
+assert.deepEqual(fs.readFileSync(path.join(root, "final.wav")), buzzer, "Start and end use the exact same approved buzzer");
+assert.deepEqual(fs.readFileSync(path.join(root, "free-final.wav")), buzzer, "Free timer uses the exact same approved buzzer");
+assert.notDeepEqual(fs.readFileSync(path.join(root, "prep.wav")), buzzer, "Team call is a distinct signature");
+const periodChoices = {whistle:"whistle",final:"final",alert:"alert",prep:"prep",gong:"final"};
 for (const key of Object.keys(periodChoices) as SoundKey[]) {
   assert.equal(soundAsset(key, soundPreviewContext("periodSound")), periodChoices[key]);
   for (const preference of ["startSound", "goalSound", "minuteSound", "endSound", "warmupSound"] as SoundPreference[]) {
@@ -66,21 +74,34 @@ async function testPlayer() {
     },
   };
   Module._extensions[".wav"] = (module: any, filename: string) => {module.exports = filename;};
-  const {playSound, SOUND_CATALOG} = req("../src/audio/sounds.ts");
+  const {playSound, SOUND_CATALOG, soundOptions} = req("../src/audio/sounds.ts");
+  // Settings present one Buzzer but keep whichever compatible legacy key was saved.
+  for (const event of ["startSound", "goalSound", "minuteSound", "periodSound", "endSound", "warmupSound"] as SoundPreference[]) {
+    for (const selected of ["whistle", "final", "gong", "alert", "prep", "off"] as const) {
+      const options = soundOptions(event, selected);
+      assert.equal(options.filter((o: any) => o.label === "Buzzer sportif").length, 1);
+      assert(options.some((o: any) => o.value === selected), "The saved selection remains represented");
+      if (event === "periodSound" && selected === "gong") assert.equal(options.find((o: any) => o.value === "gong").label, "Buzzer sportif");
+    }
+  }
   await playSound("gong", soundPreviewContext("periodSound"));
-  assert.equal(path.basename(created[0].source), "prep.wav", "Period preview plays the real period resource");
+  assert.equal(path.basename(created[0].source), "final.wav", "Period preview plays the real period buzzer");
   await playSound("gong", soundPreviewContext("minuteSound"));
-  assert.equal(path.basename(created[1].source), "gong.wav", "Time alert keeps C1");
+  assert.equal(path.basename(created[1].source), "gong.wav", "Time alert plays the approved vibraphone");
   await playSound("alert", soundPreviewContext("periodSound"));
   assert.equal(path.basename(created[2].source), "alert.wav", "Custom period sound is not replaced");
   await playSound("final", "freeEnd");
   assert.equal(path.basename(created[3].source), "free-final.wav");
+  await playSound("whistle", soundPreviewContext("startSound"));
+  assert.equal(path.basename(created[4].source), "whistle.wav");
+  await playSound("prep", soundPreviewContext("warmupSound"));
+  assert.equal(path.basename(created[5].source), "prep.wav");
   assert(created.every(p => p.volume === .8 && p.plays === 1 && p.seeks[0] === 0));
   assert(!created.some(p => path.basename(p.source) === "confirmation.wav"), "E1 has no new trigger");
   for (const item of SOUND_CATALOG) {
     const entry = manifest.outputs.find((o: {file:string}) => o.file === item.key + ".wav");
     assert(Math.abs(item.duration - entry.seconds) < .001, "Catalog duration matches the actual WAV");
   }
-  console.log("Seven approved WAV hashes, exact B1 V2, D2 160ms, previews, alternatives and player calls passed");
+  console.log("Seven approved WAV hashes, identical sports buzzers, peak ceilings, previews, alternatives and player calls passed");
 }
 testPlayer().catch(error => {console.error(error); process.exitCode = 1;});
