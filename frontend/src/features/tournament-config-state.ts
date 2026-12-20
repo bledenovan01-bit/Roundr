@@ -9,7 +9,7 @@ export function tournamentTeams(count: number): Team[] {
   return Array.from({ length: count }, (_, i) => ({ id: "t" + (i + 1), name: names[i] ?? "Équipe " + (i + 1), color: referenceTeamPalette[i % referenceTeamPalette.length] }));
 }
 export function tournamentDefaults(mode: "cup" | "survie"): TournamentConfig {
-  const base = { ...defaultConfig(mode), tournamentPolicy: "lovable" as const, name: "", launch: "manual" as const, launchDelaySec: 60, drawRule: "shootout" as const };
+  const base = { ...defaultConfig(mode), tournamentPolicy: "lovable" as const, name: "", launch: "manual" as const, launchDelaySec: 60, drawRule: "shootout" as const, soundControl: "session" as const };
   return mode === "cup" ? { ...base, mode, matchMin: 10, groups: 2, qualifiersPerGroup: 2, doubleRound: false, smallFinal: true, extraMin: 5, groupAdditional: false, bestNext: false } as CupConfig
     : { ...base, mode, matchMin: 8, extraMin: 3, smallFinal: false, soundControl: "session" } as SurvieConfig;
 }

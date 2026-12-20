@@ -7,6 +7,7 @@ import MaterialCommunityIcons from "@react-native-vector-icons/material-design-i
 
 import { fontFamily, fontSize, makeStyles, radius, spacing, useTheme } from "@/src/theme";
 import { ChronoTime } from "./chrono-time";
+import { LiveNoticeBanner, type LiveNotice } from "./live-notice-banner";
 
 type Props = {
   visible: boolean;
@@ -16,6 +17,7 @@ type Props = {
   scoreLine: string | null;
   paused: boolean;
   canPause: boolean;
+  notice?: LiveNotice | null;
   onTogglePause: () => void;
   onClose: () => void;
 };
@@ -30,7 +32,7 @@ export function GiantChrono(props: Props) {
   );
 }
 
-function GiantChronoContent({ time, caption, status, scoreLine, paused, canPause, onTogglePause, onClose }: Props) {
+function GiantChronoContent({ time, caption, status, scoreLine, paused, canPause, notice = null, onTogglePause, onClose }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -48,6 +50,9 @@ function GiantChronoContent({ time, caption, status, scoreLine, paused, canPause
           <MaterialCommunityIcons name="close" size={26} color={colors.muted} />
           <Text style={styles.status}>Fermer</Text>
         </Pressable>
+        </View>
+        <View pointerEvents="none" testID="giant-notice-host" style={{ position: "absolute", zIndex: 2, top: insets.top + spacing.md + 48, left: insets.left + spacing.lg, right: insets.right + spacing.lg }}>
+          <LiveNoticeBanner notice={notice} variant="lovable" />
         </View>
         <ScrollView testID="giant-scroll" style={styles.scroll} contentContainerStyle={[styles.body, landscape && styles.bodyLandscape]}>
         <View style={[styles.timerGroup, landscape && styles.timerGroupLandscape]}>

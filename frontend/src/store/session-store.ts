@@ -352,30 +352,56 @@ export function retryStorage(): Promise<void> {
   return retryPromise;
 }
 
-// Visual announcements and audio share the same deduplicated state transitions.
+// One foreground cue owns both the banner and its sound. Simultaneous cues
+// are presented in order (time warning before the teams' call), not overlapped.
+let noticeScope = "";
+let pendingNotices: SessionEvent[] = [];
+const cueScope = (s: Session | null) => s?.id + ":" + s?.live?.matchId + ":" + s?.live?.stage + ":" + s?.live?.periodIndex;
+function playSessionCue(next: Session, soundEvent: SessionEvent["kind"]) {
+  const p = getPreferences();
+  const sounds: Partial<Record<SessionEvent["kind"], import("./preferences").EventSound>> = {
+    start:p.startSound, goal:p.goalSound, minute:p.minuteSound, periodEnd:p.periodSound, matchEnd:p.endSound, warmup:p.warmupSound, next:p.warmupSound,
+  };
+  const sound = sounds[soundEvent];
+  const localSoundControl = next.config.mode !== "custom" && next.config.soundControl === "session";
+  const sessionSound = !localSoundControl || next.config.sounds;
+  if (p.sounds && sessionSound && sound && sound !== "off") void playSound(sound, soundEvent === "periodEnd" ? "periodEnd" : undefined);
+  if (p.vibrations) void Haptics.selectionAsync().catch(() => {});
+}
+function showSessionCue(session: Session, cue: SessionEvent) {
+  const tone = cue.kind === "warmup" || cue.kind === "next" ? "warmup" : "time";
+  set({ notice: { message: cue.message, until: Date.now() + 4500, tone } });
+  playSessionCue(session, cue.kind);
+}
 function emitSounds(prev: Session | null, next: Session | null, silent: boolean) {
+  const scope = cueScope(next);
+  const reset = (prev?.live?.firedAlerts.length ?? 0) > (next?.live?.firedAlerts.length ?? 0);
+  if (silent || noticeScope !== scope || reset) {
+    pendingNotices = [];
+    noticeScope = scope;
+    if (state.notice) set({ notice: null });
+  }
   if (silent || !next?.live) return;
   const p = getPreferences();
   const events = sessionEvents(prev, next).filter(e => p.preparation || (e.kind !== "warmup" && e.kind !== "next"));
   if (!events.length) return;
   const visible = events.filter(e => e.kind !== "goal" && e.kind !== "start");
-  if (visible.length) {
-    // Orange = alertes de temps (minute/fin de période/fin de match),
-    // vert = échauffement/préparation du prochain match. Priorité au temps.
-    const timeKinds: SessionEvent["kind"][] = ["minute", "periodEnd", "matchEnd"];
-    const tone: "warmup" | "time" = visible.some(e => timeKinds.includes(e.kind)) ? "time" : "warmup";
-    set({ notice: { message: visible.map(e => e.message).join(" · "), until: Date.now() + 4500, tone } });
+  // The result banner may also identify the next match; that is context for
+  // the final whistle, not another preparation alarm after the end.
+  const end = visible.find(e => e.kind === "matchEnd");
+  const upcoming = visible.findIndex(e => e.kind === "next");
+  if (end && upcoming >= 0) {
+    end.message += ` · ${visible[upcoming].message}`;
+    visible.splice(upcoming, 1);
   }
-  const sounds: Partial<Record<SessionEvent["kind"], import("./preferences").EventSound>> = {
-    start:p.startSound, goal:p.goalSound, minute:p.minuteSound, periodEnd:p.periodSound, matchEnd:p.endSound, warmup:p.warmupSound,
-  };
-  // Prefer the end event; never replay a burst of missed alerts after a delay.
-  const soundEvent = events.find(e => e.kind === "matchEnd")?.kind ?? events[0].kind;
-  const sound = sounds[soundEvent];
-  const localSoundControl = (next.config.mode === "classique" || next.config.mode === "maracana" || next.config.mode === "survie") && next.config.soundControl === "session";
-  const sessionSound = !localSoundControl || next.config.sounds;
-  if (p.sounds && sessionSound && sound && sound !== "off") void playSound(sound, soundEvent === "periodEnd" ? "periodEnd" : undefined);
-  void Haptics.selectionAsync().catch(() => {});
+  if (visible.length) {
+    pendingNotices.push(...visible);
+    if (!state.notice || state.notice.until <= Date.now()) {
+      showSessionCue(next, pendingNotices.shift()!);
+    }
+  } else {
+    playSessionCue(next, events[0].kind);
+  }
 }
 
 export function dispatchSession(fn: (s: Session, now: number) => Session, opts: { silent?: boolean } = {}) {
@@ -412,6 +438,8 @@ export function startSession(session: Session) {
   // Every entry path opens ready: configure, saved chrono, and replay.
   session = { ...session, live: session.live ? { ...session.live, stage: "ready", startedAt: 0, chrono: { ...session.live.chrono, phase: "idle", runningSince: null, accumulatedMs: 0 } } : null };
   if(session.mode==="classique"&&session.live&&session.live.playedMs===0&&session.live.score.every(n=>n===0))session={...session,live:{...session.live,detail:emptyMatchDetail(session.live.periodMs.length)}};
+  pendingNotices = [];
+  noticeScope = cueScope(session);
   set({ session, notice: null, now: Date.now() });
   void persist(KEYS.session, session);
   return true;
@@ -657,7 +685,19 @@ export function tickFreeTimer(): void {
   if (adv !== ft) setFreeTimer(adv);
 }
 
-export function dismissNotice() { set({ notice: null }); }
+export function dismissNotice() {
+  const session = state.session;
+  if (session && cueScope(session) === noticeScope) {
+    while (pendingNotices.length) {
+      const cue = pendingNotices.shift()!;
+      if (!getPreferences().preparation && (cue.kind === "warmup" || cue.kind === "next")) continue;
+      showSessionCue(session, cue);
+      return;
+    }
+  }
+  pendingNotices = [];
+  set({ notice: null });
+}
 
 export function getStoreState() {
   return state;

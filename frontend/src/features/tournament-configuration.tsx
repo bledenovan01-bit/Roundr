@@ -80,7 +80,7 @@ export function TournamentConfiguration({config,onChange,teams,onTeams,onBack,on
     </View>:null}
     <ConfigTeams teams={teams} onChange={onTeams} reorder={config.draw==="manual"} compact={teams.length>8}/>
   </ToggleCard>);
-  if(config.mode==="survie") cards.push(<ToggleCard key="sounds" title="Sons / effets" hint="Coup de sifflet de début et de fin" on={config.sounds} set={sounds=>set({sounds})}/>);
+  cards.push(<ToggleCard key="sounds" title="Sons / effets" hint="Coup de sifflet de début et de fin" on={config.sounds} set={sounds=>set({sounds,soundControl:"session"})}/>);
   const otherErrors=errors.filter(e=>e!=="Chaque équipe doit avoir un nom."&&e!=="Deux équipes portent le même nom.");
   if(otherErrors.length)cards.push(<View key="errors" style={{gap:8}}>{otherErrors.map(e=><Text key={e} accessibilityRole="alert" style={s.error}>{e}</Text>)}</View>);
   const color=config.mode==="cup"?c.cup:c.survie;

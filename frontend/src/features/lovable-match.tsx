@@ -44,7 +44,6 @@ import { LovableIcon } from "@/src/components/lovable/icon";
 import { configStyles } from "@/src/components/lovable/configuration";
 import { PhaseFrame } from "@/src/components/lovable/phase2b-ui";
 import { GiantChrono } from "@/src/components/giant-chrono";
-import { MatchAnnouncer } from "@/src/components/lovable/match-announcer";
 import { KeepAwakeControl } from "@/src/components/lovable/keep-awake-control";
 import { MatchBarButton, useMatchBarMetrics } from "@/src/components/lovable/match-bar";
 import { LiveNoticeBanner } from "@/src/components/live-notice-banner";
@@ -90,7 +89,7 @@ export type TournamentMatchUI = {
 export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatchUI } = {}) {
   const session = useStore((s) => s.session),
     saveError = useStore((s) => s.saveError),
-    storeNow = useStore((s) => s.now);
+    notice = useStore((s) => s.notice);
   const router = useRouter(),
     navigation = useNavigation(),
     inset = useSafeAreaInsets();
@@ -400,7 +399,7 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
       />
       <View pointerEvents="box-none" testID="match-notice-host" style={{ position: "absolute", top: 8, left: 10, right: 10, zIndex: 2 }}>
         {/* The restart undo is a one-off notice too, so the bar keeps one row. */}
-        {undoNotice ? (
+        {undoNotice && !notice ? (
           <LiveNoticeBanner
             variant="lovable"
             notice={{ message: undoNotice.label, until: undoNotice.until, tone: "warmup" }}
@@ -413,7 +412,7 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
             }}
           />
         ) : (
-          <MatchAnnouncer session={session} now={Math.max(now, storeNow)} />
+          <LiveNoticeBanner notice={notice} variant="lovable" />
         )}
       </View>
     </View>
@@ -628,7 +627,7 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
       ) : null}
       {tournament ? tournament.overlay({locked,onUnlock:()=>setLocked(false)}) : null}
       {session.mode === "maracana" && finished && !ranking && !correcting && !adding ? (
-        <MatchSheet label="Fin du match" onClose={home}>
+        <MatchSheet label="Fin du match" onClose={home} topNotice={<LiveNoticeBanner notice={notice} variant="lovable" />}>
           {locked ? (
             <MatchAction
               label="Déverrouiller les commandes"
@@ -789,6 +788,7 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
         scoreLine={l.scoreOn ? l.score.join(" – ") : null}
         paused={!projection.running}
         canPause={S.isPlayStage(l.stage) && !locked}
+        notice={notice}
         onTogglePause={() =>
           dispatchSession(projection.running ? S.pause : S.resume)
         }

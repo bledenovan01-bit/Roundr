@@ -18,6 +18,8 @@ import {
 import { useNavigation, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FreeStorageNotice } from "@/src/components/free-storage-notice";
+import { GiantChrono } from "@/src/components/giant-chrono";
+import { LiveNoticeBanner } from "@/src/components/live-notice-banner";
 import { LovableBackground } from "@/src/components/lovable/background";
 import { Jersey } from "@/src/components/lovable/configuration";
 import { LovableIcon } from "@/src/components/lovable/icon";
@@ -32,6 +34,7 @@ import {
 import {
   CLOCK_FILL_MAX_FONT_SCALE,
   FREE_CAROUSEL_CHROME,
+  MATCH_NOTICE_INSET,
   freeClockLayout,
 } from "./chrono-layout";
 import { FreeClockTrack } from "@/src/components/lovable/free-clock";
@@ -115,6 +118,7 @@ export function LovableFreeLive() {
     [busy, setBusy] = useState(false),
     [actionError, setActionError] = useState<string | null>(null),
     [locked, setLocked] = useState(false),
+    [giant, setGiant] = useState(false),
     // Not saved: a restored session always comes back on its clock face.
     [musicOpen, setMusicOpen] = useState(false);
   // Portrait only: the clock card takes the height the screen leaves unused.
@@ -223,7 +227,10 @@ export function LovableFreeLive() {
     if (view !== "music") select(view);
   };
   const carousel = (
-    <View testID="free-carousel" style={s.carousel}>
+    <View testID="free-carousel" style={[s.carousel, { paddingTop: MATCH_NOTICE_INSET }]}>
+      <View pointerEvents="none" testID="free-notice-host" style={{ position: "absolute", top: 8, left: 10, right: 10, zIndex: 2 }}>
+        <LiveNoticeBanner notice={notice} variant="lovable" />
+      </View>
       <View
         accessibilityRole="tablist"
         accessibilityLabel="Affichage du chrono"
@@ -265,6 +272,7 @@ export function LovableFreeLive() {
           </Pressable>
         ))}
       </View>
+      {!showMusic && !blocked ? <Pressable testID="free-giant-open" accessibilityRole="button" accessibilityLabel="Afficher le chrono en plein écran" onPress={() => setGiant(true)} style={{ position: "absolute", top: MATCH_NOTICE_INSET + 50, right: 6, width: 44, height: 44, alignItems: "center", justifyContent: "center", zIndex: 1 }}><MatchIcon name="expand" size={18} color={c.muted} /></Pressable> : null}
       <Pressable
         testID="free-clock"
         // On the music view this wrapper must not hide the card's own buttons.
@@ -601,53 +609,6 @@ export function LovableFreeLive() {
           ))}
       </View>
     ) : null;
-  const noticeLayer =
-    ft.config.kind === "countdown" && ft.config.endSignal ? (
-      <View
-        pointerEvents="none"
-        accessibilityLiveRegion="assertive"
-        style={{
-          minHeight: land ? 40 : 46,
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        {notice ? (
-          <View
-            testID="free-notice-banner"
-            style={{
-              maxWidth: undefined,
-              width: "100%",
-              paddingVertical: land ? 6 : 8,
-              paddingHorizontal: land ? 12 : 14,
-              borderWidth: 1,
-              borderColor: withAlpha(c.amber, 0.65),
-              borderRadius: 16,
-              backgroundColor: withAlpha(c.card, 0.94),
-              flexDirection: "row",
-              gap: 8,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <MatchIcon name="timer" size={18} color={c.amber} />
-            <Text
-              style={{
-                fontFamily: "ManropeRefined-Bold",
-                fontSize: land ? 13 : 14,
-                lineHeight: land ? 16.25 : 17.5,
-                color: c.foreground,
-                flexShrink: 1,
-                textAlign: "center",
-              }}
-            >
-              {notice.text}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-    ) : null;
-
   // Same bar as the match screens: Verrouillage · Veille · Fin · Relancer · Pause/Reprendre.
   const bar = (main: { label: string; accessibilityLabel: string; icon: "play" | "pause"; action: () => void }) => (
     <View
@@ -872,7 +833,6 @@ export function LovableFreeLive() {
             <View style={{ flex: 1, gap: 10 }}>
               {modeAction}
               {teamCards}
-              {ft.config.kind === "countdown" && ft.config.endSignal ? <View style={{ minHeight: land ? 40 : 46 }} /> : null}
               {info}
               {laps}
             </View>
@@ -895,7 +855,6 @@ export function LovableFreeLive() {
             )}
             {modeAction}
             {teamCards}
-            {ft.config.kind === "countdown" && ft.config.endSignal ? <View style={{ minHeight: land ? 40 : 46 }} /> : null}
             {info}
             {laps}
           </>
@@ -911,9 +870,6 @@ export function LovableFreeLive() {
           alignItems: "center",
         }}
       >
-        <View pointerEvents="none" testID="free-notice-host" style={{ alignSelf: two ? "flex-end" : "flex-start", width: two ? (width - inset.left - inset.right - 50) / 2 : "100%" }}>
-          {notice ? noticeLayer : null}
-        </View>
         <View
           style={{
             width: "100%",
@@ -1023,6 +979,7 @@ export function LovableFreeLive() {
           ) : null}
         </MatchSheet>
       ) : null}
+      <GiantChrono visible={giant} time={r.main + r.cents} caption={r.label} status={r.status} scoreLine={scoreOn && teams.length ? ft.score.join(" - ") : null} paused={!ft.running} canPause={!blocked && (stage === "running" || stage === "paused")} notice={notice} onTogglePause={() => perform("toggle")} onClose={() => setGiant(false)} />
     </View>
   );
 }
