@@ -200,20 +200,33 @@ export function freeSwipe(dx: number, dy: number) {
     : 0;
 }
 export function freeTimeNotice(ft: FreeTimerState, now: number) {
-  if (ft.config.kind !== "countdown" || !ft.config.endSignal || !ft.running)
+  if (ft.config.kind === "stopwatch" || !ft.config.endSignal || !ft.running)
     return null;
   const elapsed = stepElapsed(ft, now),
-    duration = ft.config.durationMs;
+    duration = currentStep(ft)?.durationMs ?? 0;
   for (const seconds of [30, 60]) {
     const crossed = elapsed - (duration - seconds * 1000);
     if (duration > seconds * 1000 && crossed >= 0 && crossed < 3000)
       return {
-        id: `${ft.createdAt}:${seconds}`,
+        id: `${ft.createdAt}:${ft.stepIndex}:${seconds}`,
         text:
           seconds === 60
             ? "Plus qu'1 minute !"
-            : "Fin du compte à rebours dans 30 secondes !",
+            : ft.config.kind === "countdown" ? "Fin du compte à rebours dans 30 secondes !" : "Fin de l'étape dans 30 secondes !",
       };
   }
+  return null;
+}
+
+/** A free-timer transition has one semantic sound, never both a start and an end. */
+export function freeTimerCue(before: FreeTimerState | null, after: FreeTimerState) {
+  if (!before || before.createdAt !== after.createdAt) return null;
+  const stage = freeStage(before);
+  if (after.running && (stage === "ready" || stage === "waiting"))
+    return { kind: "start" as const, message: "C'est parti !" };
+  if (after.config.kind === "stopwatch" || !after.config.endSignal) return null;
+  const transition = freeTransition(before, after);
+  if (transition === "end") return { kind: "end" as const, message: "Chrono terminé !" };
+  if (transition === "step") return { kind: "step" as const, message: "Fin de l'étape !" };
   return null;
 }

@@ -38,6 +38,7 @@ import {
   snapshotCompetition,
 } from "@/src/store/competition-history";
 import { LovableMatchScreen, NextLaunch } from "./lovable-match";
+import { LiveNoticeBanner } from "@/src/components/live-notice-banner";
 import { sessionShareText } from "./share-summary";
 import { shareText } from "./share";
 import { HistoryScreenFrame, h } from "@/src/components/lovable/history-ui";
@@ -79,6 +80,7 @@ export function LovableTournamentFlow({
   initialHub?: boolean;
 }) {
   const session = useStore((s) => s.session),
+    notice = useStore((s) => s.notice),
     last = useStore((s) => s.lastSummary),
     error = useStore((s) => s.saveError),
     router = useRouter();
@@ -276,7 +278,7 @@ export function LovableTournamentFlow({
               );
             if (live.tiebreakStep === "choice")
               return (
-                <MatchSheet label="Égalité">
+                  <MatchSheet label="Égalité" topNotice={<LiveNoticeBanner notice={notice} variant="lovable" />}>
                   <Text style={[h.eyebrow, { textAlign: "center" }]}>
                     {fixtureLabel(s, match).toUpperCase()} · ÉGALITÉ
                   </Text>
@@ -324,7 +326,7 @@ export function LovableTournamentFlow({
               ? s.teams.find((t) => t.id === match.winnerId)
               : null;
             return (
-              <MatchSheet label="Fin du match">
+              <MatchSheet label="Fin du match" topNotice={<LiveNoticeBanner notice={notice} variant="lovable" />}>
                 <NextLaunch session={s} locked={locked} />
                 <Text style={[h.eyebrow, { textAlign: "center" }]}>
                   {fixtureLabel(s, match).toUpperCase()} · TERMINÉ

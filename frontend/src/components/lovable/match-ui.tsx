@@ -921,11 +921,13 @@ export function MatchSheet({
   onClose,
   children,
   dismissOnBackdrop = false,
+  topNotice,
 }: {
   label: string;
   onClose?: () => void;
   children: ReactNode;
   dismissOnBackdrop?: boolean;
+  topNotice?: ReactNode;
 }) {
   const { width, height } = useWindowDimensions(),
     inset = useSafeAreaInsets(),
@@ -958,6 +960,7 @@ export function MatchSheet({
         }}
       >
         {dismissOnBackdrop ? <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onClose} style={{position:"absolute",inset:0}}/> : null}
+        {topNotice ? <View pointerEvents="none" style={{ position: "absolute", top: inset.top + 8, left: inset.left + 20, right: inset.right + 20, zIndex: 2 }}>{topNotice}</View> : null}
         <ScrollView
           testID="match-sheet"
           focusable

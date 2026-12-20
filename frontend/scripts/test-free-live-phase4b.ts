@@ -221,7 +221,7 @@ let fail = false;
       return snapshot();
     },
   },
-  "react-native": {},
+    "react-native": { AppState: { currentState: "active" } },
   "expo-keep-awake": {},
   "@/src/audio/sounds": { async playSound() {} },
   "@/src/haptics": { async selectionAsync() {} },
