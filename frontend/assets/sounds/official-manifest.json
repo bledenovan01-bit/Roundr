@@ -2,38 +2,55 @@
   "sampleRate": 44100,
   "channels": 2,
   "bits": 16,
+  "peakLimitDbFS": -1,
+  "estimatedTargetLoudness": -11.96,
+  "loudnessNote": "Estimation de sonie courte avec pondération K et fenêtrage/gate. Niveau égalisé par gain fixe sans compression, à vérifier à l’écoute sur téléphone.",
+  "identity": "Roundr - sélection sportive validée le 20 décembre 2026",
+  "referenceCommit": "efbaf3f7840e8d1780ede2cffbb379d5536400ad",
   "sources": [
     {
-      "id": 568995,
-      "file": "568995__strongbot__metal-whistle.wav",
-      "sha256": "2bb866e556c2bb0e96fa421132711b6a1164251b5d7512deee7a02f96eccedf8",
-      "seconds": 20.546507936507936,
-      "sampleRate": 44100,
-      "bits": 16
+      "file": "510026__naima__buzzer-sportif.wav",
+      "sha256": "809acc7d72a471933f0c3b27743f3af987291a6d805a1bc5191762f60c48433a",
+      "source": "Buzzer sportif",
+      "creator": "Naïma",
+      "sourceUrl": "https://freesound.org/people/Na%C3%AFma/sounds/510026/",
+      "licence": "CC0 1.0",
+      "originalFile": "510026__naima__buzzer-sportif.wav",
+      "originalSha256": "809acc7d72a471933f0c3b27743f3af987291a6d805a1bc5191762f60c48433a",
+      "seconds": 3.3466458333333335
     },
     {
-      "id": 829455,
-      "file": "829455__itmightgetloud__crwdreac-soccer_millerntor-stadium-crowd-reaction-goal-01_philipp-feit_fcsp-29.wav",
-      "sha256": "b4a09cbf9a902804d89de6c99f27dc2491df058490e28aec783bcedce4f0cd44",
-      "seconds": 68.48958333333333,
-      "sampleRate": 48000,
-      "bits": 24
+      "file": "Roundr-But-Goal-Horn-prolonge.wav",
+      "sha256": "70a08afc109b990dc6fefaf8779ced3c1dfe360104114a6f82511c116da97053",
+      "source": "Short Blast Goal Horn 08",
+      "creator": "SFXMint",
+      "sourceUrl": "https://sfxmint.com/sounds/goal-horn-08",
+      "licence": "CC0 1.0",
+      "originalFile": "sfxmint-goal-horn-08.wav",
+      "originalSha256": "699d824b0d175a4f65352470498505f36ac798b9bef3f4cdb712071547c49e86",
+      "seconds": 2.037823129251701
     },
     {
-      "id": 815943,
-      "file": "815943__jw_audio__uimisc_digital-intreface-data-notification-alert-20-_jw-audio_ui1.wav",
-      "sha256": "7270775d78619b7d639a68b7b4ab46845f0dd8d5282cb23c9868ca4a097238af",
-      "seconds": 0.5517291666666667,
-      "sampleRate": 96000,
-      "bits": 24
+      "file": "879806__qvantor__airplane-cabin-chime.wav",
+      "sha256": "80c44ce8c42c973d60180646a6776103ff69355ad2dfb7fd79ab16bcb4c07cc1",
+      "source": "Airplane Cabin Chime",
+      "creator": "Qvantor",
+      "sourceUrl": "https://freesound.org/people/Qvantor/sounds/879806/",
+      "licence": "CC0 1.0",
+      "originalFile": "879806__qvantor__airplane-cabin-chime.wav",
+      "originalSha256": "80c44ce8c42c973d60180646a6776103ff69355ad2dfb7fd79ab16bcb4c07cc1",
+      "seconds": 2.23725
     },
     {
-      "id": 320181,
-      "file": "320181__dland__hint.wav",
-      "sha256": "9ee1e85e96956b5161a15d7d80d9e1a7aab703a0407594456414610ddaf9762c",
-      "seconds": 0.26519274376417235,
-      "sampleRate": 44100,
-      "bits": 16
+      "file": "Roundr-Alerte-Temps-Vibraphone-C.wav",
+      "sha256": "a2fbb0192515ac2d9811c09f2fbf2c17c4094c32ee6a47b06988e50812d07fd0",
+      "source": "Notification Two-Tone Vibraphone",
+      "creator": "Qvantor",
+      "sourceUrl": "https://freesound.org/people/Qvantor/sounds/879784/",
+      "licence": "CC0 1.0",
+      "originalFile": "879784__qvantor__notification-two-tone-vibraphone.wav",
+      "originalSha256": "41b6cf1fd81463eda8343fcfef08ca5c2f1d9bfd2a264f7575c3e41ae84426dc",
+      "seconds": 1.6472916666666666
     },
     {
       "id": 171697,
@@ -47,51 +64,81 @@
   "outputs": [
     {
       "file": "whistle.wav",
-      "seconds": 0.8,
-      "edit": "A2 équilibré",
-      "sha256": "a19433fc86d71e3349920b440be47d6f9f2256895715c5fe38ea46e9009abcca",
-      "validatedPack": "Roundr_Pack_Ecoute_2026-10-27_PR17.zip",
-      "validatedMember": "Roundr_Pack_Ecoute_2026-10-27_PR17/02_Propositions_harmonisees/A_debut_A2_equilibre.wav"
+      "seconds": 2.606643990929705,
+      "edit": "Original fourni ; retrait du silence initial.",
+      "sha256": "086cdf9bdfa95e276b83bdf98467005e547f40aecc29933bf1174f9ef1c9aecd",
+      "validatedPack": "Roundr-Pack-Sonore-Lot-2 (2).zip",
+      "validatedMember": "01-debut-fin-match.wav",
+      "event": "Début et fin de match",
+      "peakDbFS": -4.66,
+      "estimatedEventLoudness": -11.96,
+      "leadingTrimMs": 740,
+      "gainDb": 4.26
     },
     {
       "file": "final.wav",
-      "seconds": 1.737936507936508,
-      "edit": "P2 : deux coups courts et un long naturel",
-      "sha256": "0abfcb5a5d7b5245b2165ce14ab8d0aad3aa55377481efc30402b390868623a9",
-      "validatedPack": "Roundr_Pack_Ecoute_2026-10-27_PR17.zip",
-      "validatedMember": "Roundr_Pack_Ecoute_2026-10-27_PR17/02_Propositions_harmonisees/B_fin_match_P2_deux_courts_un_long.wav"
+      "seconds": 2.606643990929705,
+      "edit": "Original fourni ; retrait du silence initial.",
+      "sha256": "086cdf9bdfa95e276b83bdf98467005e547f40aecc29933bf1174f9ef1c9aecd",
+      "validatedPack": "Roundr-Pack-Sonore-Lot-2 (2).zip",
+      "validatedMember": "01-debut-fin-match.wav",
+      "event": "Début et fin de match",
+      "peakDbFS": -4.66,
+      "estimatedEventLoudness": -11.96,
+      "leadingTrimMs": 740,
+      "gainDb": 4.26
     },
     {
       "file": "alert.wav",
-      "seconds": 2.4,
-      "edit": "B1 V2 : 1,25–3,65 s du WAV intégré de référence, 2,40 s",
-      "sha256": "ef40106105c9ddf44bbcde64c9ecfd8efc5b78aa05f65bad7766d6b67bd03729",
-      "validatedPack": "Roundr_B1_Explosion_Comparatif_2026-10-27.zip",
-      "validatedMember": "Roundr_B1_Explosion_Comparatif_2026-10-27/02_Nouvelles_variantes_B1/B1_V2_1.25-3.65s_2s40.wav"
+      "seconds": 2.037823129251701,
+      "edit": "Variante choisie : prolongation de la tenue avec fondus croisés, hauteur inchangée.",
+      "sha256": "c61ae5ccd68106e637d678bf54d1389dacd94c16b666f0fe300d184b919408cc",
+      "validatedPack": "Roundr-Pack-Sonore-Lot-2 (2).zip",
+      "validatedMember": "02-but.wav",
+      "event": "But",
+      "peakDbFS": -3.92,
+      "estimatedEventLoudness": -11.96,
+      "leadingTrimMs": 0,
+      "gainDb": -2.92
     },
     {
       "file": "gong.wav",
-      "seconds": 0.5517233560090703,
-      "edit": "C1 équilibré",
-      "sha256": "5b85713e97edf06d22cca3e59f6e48adedaefd7ca2c11520949ecb6decdfa11c",
-      "validatedPack": "Roundr_Pack_Ecoute_2026-10-27_PR17.zip",
-      "validatedMember": "Roundr_Pack_Ecoute_2026-10-27_PR17/02_Propositions_harmonisees/D_alerte_C1_equilibree.wav"
+      "seconds": 1.6473015873015873,
+      "edit": "Variante C validée : transposition -7 demi-tons, durée maintenue.",
+      "sha256": "28a186bad50d6de17424d06eae43a70ce54dcea08eff0b1466d270d72a76cd16",
+      "validatedPack": "Roundr-Pack-Sonore-Lot-2 (2).zip",
+      "validatedMember": "04-alerte-temps.wav",
+      "event": "Alertes 1 minute et 30 secondes",
+      "peakDbFS": -1,
+      "estimatedEventLoudness": -11.96,
+      "leadingTrimMs": 0,
+      "gainDb": 0.98
     },
     {
       "file": "prep.wav",
-      "seconds": 0.26519274376417235,
-      "edit": "D1-A équilibré",
-      "sha256": "2d56df605aea51d761272d93b0048b0df3375c119149f417aaaac4c11d32cec9",
-      "validatedPack": "Roundr_Pack_Ecoute_2026-10-27_PR17.zip",
-      "validatedMember": "Roundr_Pack_Ecoute_2026-10-27_PR17/02_Propositions_harmonisees/E_transition_D1A_legere.wav"
+      "seconds": 2.2372562358276644,
+      "edit": "Original B2 fourni.",
+      "sha256": "213bddb0017dfacccb04ce97cebb0559846fe405ca89e7a7fcc54f8fd98374a0",
+      "validatedPack": "Roundr-Pack-Sonore-Lot-2 (2).zip",
+      "validatedMember": "03-echauffement-appel.wav",
+      "event": "Échauffement et appel des équipes uniquement",
+      "peakDbFS": -2.85,
+      "estimatedEventLoudness": -11.96,
+      "leadingTrimMs": 0,
+      "gainDb": 8.7
     },
     {
       "file": "free-final.wav",
-      "seconds": 0.6903854875283447,
-      "edit": "D2 équilibré, Hint + 160 ms de silence + Hint",
-      "sha256": "e533d9c3cb3251fb6a6268ade3793e2329574b3393fac7edaeec0841a19380a6",
-      "validatedPack": "Roundr_Pack_Ecoute_2026-10-27_PR17.zip",
-      "validatedMember": "Roundr_Pack_Ecoute_2026-10-27_PR17/02_Propositions_harmonisees/F_fin_chrono_D2_espace_160ms.wav"
+      "seconds": 2.606643990929705,
+      "edit": "Original fourni ; retrait du silence initial.",
+      "sha256": "086cdf9bdfa95e276b83bdf98467005e547f40aecc29933bf1174f9ef1c9aecd",
+      "validatedPack": "Roundr-Pack-Sonore-Lot-2 (2).zip",
+      "validatedMember": "01-debut-fin-match.wav",
+      "event": "Début et fin de match",
+      "peakDbFS": -4.66,
+      "estimatedEventLoudness": -11.96,
+      "leadingTrimMs": 740,
+      "gainDb": 4.26
     },
     {
       "file": "confirmation.wav",
@@ -99,19 +146,29 @@
       "edit": "E1 équilibré, aucun événement connecté",
       "sha256": "41a603d2ae46827f4d1436522fc4fa78e341b02d6b3185032bdaa1e4ec4534e6",
       "validatedPack": "Roundr_Pack_Ecoute_2026-10-27_PR17.zip",
-      "validatedMember": "Roundr_Pack_Ecoute_2026-10-27_PR17/02_Propositions_harmonisees/G_confirmation_E1_discrete.wav"
+      "validatedMember": "Roundr_Pack_Ecoute_2026-10-27_PR17/02_Propositions_harmonisees/G_confirmation_E1_discrete.wav",
+      "retained": true
     }
   ],
-  "identity": "DA sonore définitive validée par le propriétaire — 2026-10-27",
-  "referenceCommit": "7473ddcc684c2c36553d318fedd553e8098114d0",
   "validatedPacks": [
+    {
+      "file": "Roundr-Pack-Sonore-Lot-2 (2).zip",
+      "sha256": "faa9826dbf20edb3d2cb203f0781cd502d3d0a806472b3120e0b6780a8c1fb99"
+    },
     {
       "file": "Roundr_Pack_Ecoute_2026-10-27_PR17.zip",
       "sha256": "3115cb203ac1d2131550dcf36ff45cf0bf9fb1f251e73e2871b382067491bb92"
-    },
-    {
-      "file": "Roundr_B1_Explosion_Comparatif_2026-10-27.zip",
-      "sha256": "7b81c0adc62e323e536cf894bb0603f1327f78578b1c59a42fe28974dc6da958"
     }
-  ]
+  ],
+  "mapping": {
+    "start": "whistle.wav",
+    "goal": "alert.wav",
+    "time": "gong.wav",
+    "warmup": "prep.wav",
+    "periodEnd": "final.wav",
+    "freeTransition": "final.wav",
+    "matchEnd": "final.wav",
+    "freeEnd": "free-final.wav",
+    "confirmation": "confirmation.wav (non connectée)"
+  }
 }

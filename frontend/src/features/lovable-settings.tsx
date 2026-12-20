@@ -21,10 +21,9 @@ import { VolumeSlider } from "@/src/components/volume-slider";
 import {
   setPreferences,
   usePreferences,
-  type EventSound,
 } from "@/src/store/preferences";
 import { dispatchSession, useStore } from "@/src/store/session-store";
-import { playSound, SOUND_CATALOG } from "@/src/audio/sounds";
+import { playSound, soundOptions } from "@/src/audio/sounds";
 import { soundPreviewContext } from "@/src/audio/sound-identity";
 import { freeReadout } from "@/src/features/free-live-state";
 import { matchProjection } from "@/src/features/match-presentation";
@@ -50,10 +49,6 @@ const events = [
   ["endSound", "Fin du match"],
   ["warmupSound", "Échauffement"],
 ] as const;
-const options: { value: EventSound; label: string }[] = [
-  { value: "off", label: "Aucun son" },
-  ...SOUND_CATALOG.map((s) => ({ value: s.key, label: s.title })),
-];
 
 export default function LovableSettings() {
   useAppearance();
@@ -151,7 +146,7 @@ export default function LovableSettings() {
         <ConfigCard key={key} title={title}>
           <Options
             value={p[key]}
-            options={options}
+            options={soundOptions(key, p[key])}
             flexible
             onChange={(value) => {
               void setPreferences({ [key]: value });
