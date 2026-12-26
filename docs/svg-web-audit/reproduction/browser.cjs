@@ -79,12 +79,15 @@ async function functional(browser) {
    const state=await stored(p,free),duration=free?state.config.durationMs:state.live.periodMs[state.live.periodIndex],start=free?state.stepStartedAt:state.live.chrono.runningSince;
    const threshold=start+duration-60000;
    await p.clock.fastForward(threshold-await p.evaluate(()=>Date.now())-500);assert.equal(await banner.count(),0,'No early alert');
-   await p.clock.runFor(900);const minute=await visible(p,free);assert.equal(await selected(target),'true','Alert must not select another view');
+   await p.clock.runFor(900);const minute=await visible(p,free);assert.match(minute.text,/1 minute/);assert.equal(await selected(target),'true','Alert must not select another view');
    const other=targets[(targets.indexOf(target)+1)%targets.length];await select(other);await p.clock.runFor(400);const switched=await visible(p,free);assert.equal(switched.text,minute.text,'Changing view must retain the same alert');
    await select(target);await p.clock.runFor(400);
    if(viewport.width===390&&target===targets[0]){await p.setViewportSize({width:600,height:390});await p.clock.runFor(400);await visible(p,free);await p.setViewportSize(viewport);await p.clock.runFor(400);await visible(p,free);assert.equal(await selected(target),'true','Rotation retains carousel selection');}
    if(viewport.width===390)await p.screenshot({path:path.join(out,`${mode}-${target}-60s.png`)});
-   await p.clock.fastForward(4700);await p.clock.runFor(300);if(mode==='maracana'){await p.clock.fastForward(4700);await p.clock.runFor(300);}assert.equal(await banner.count(),0,'Alert expires even when no carousel change occurs');
+   await p.clock.fastForward(4700);await p.clock.runFor(300);
+   // Tournament fixtures have a certain next match: queue its team call after the minute alert.
+   if(['maracana','cup','survie'].includes(mode)){const prep=await visible(p,free);assert.match(prep.text,/pr\u00e9parez-vous/,'The team call follows the minute alert');assert.equal(await selected(target),'true','Team call must not change view');await p.clock.fastForward(4700);await p.clock.runFor(300);}
+   assert.equal(await banner.count(),0,'Alerts expire even when no carousel change occurs');
    await p.clock.fastForward(start+duration-30000-await p.evaluate(()=>Date.now())-500);assert.equal(await banner.count(),0);
    await p.clock.runFor(900);const thirty=await visible(p,free);assert.match(thirty.text,/30/);assert.equal(await selected(target),'true');
    if(viewport.width===844&&['digital','Circulaire','music'].includes(target))await p.screenshot({path:path.join(out,`${mode}-${target}-landscape-30s.png`)});
@@ -103,7 +106,7 @@ async function functional(browser) {
   await p.clock.fastForward(length-63000);await p.clock.runFor(2500);await visible(p,free);
   const pause=()=>free?p.getByRole('button',{name:'Pause',exact:true}).click():p.getByTestId('match-pause').click();
   await pause();await p.clock.runFor(100);state=await stored(p,free);assert(free?!state.running:state.live.chrono.runningSince===null);
-  const paused=free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs;await p.clock.fastForward(5000);await p.clock.runFor(300);if(mode==='maracana'){await p.clock.fastForward(5000);await p.clock.runFor(300);}assert.equal(await p.getByTestId('live-notice-banner').count(),0,'Alert expires while paused');state=await stored(p,free);assert.equal(free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs,paused);
+  const paused=free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs;await p.clock.fastForward(5000);await p.clock.runFor(300);if(['maracana','cup','survie'].includes(mode)){const prep=await visible(p,free);assert.match(prep.text,/pr\u00e9parez-vous/,'The queued team call remains visible while paused');await p.clock.fastForward(5000);await p.clock.runFor(300);}assert.equal(await p.getByTestId('live-notice-banner').count(),0,'Alerts expire while paused');state=await stored(p,free);assert.equal(free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs,paused);
   if(!free){await p.getByTestId('match-goal-0').click();await p.clock.runFor(100);assert.equal((await stored(p,free)).live.score[0],1);}
   const saved=await stored(p,free);await p.reload();await p.getByTestId(free?'free-run-screen':'match-screen').waitFor();await p.clock.runFor(300);
   state=await stored(p,free);assert.equal(free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs,paused);if(!free)assert.deepEqual(state.live.score,saved.live.score);
