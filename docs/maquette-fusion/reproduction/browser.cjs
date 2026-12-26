@@ -65,7 +65,7 @@ async function geometry(p, landscape) {
       Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
       // A fresh user for the full journeys; isolated fixtures for launch policies.
       if (f && !sessionStorage.getItem('fixture-loaded')) {
-        localStorage.setItem('roundr.welcome.v1', 'seen');
+        localStorage.setItem('roundr.welcome.v2', 'seen');
         localStorage.setItem('roundr.session.v1', JSON.stringify(f));
         sessionStorage.setItem('fixture-loaded', 'yes');
       }

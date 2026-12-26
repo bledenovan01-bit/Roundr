@@ -26,6 +26,9 @@ assert.equal(soundAsset("gong", "freeTransition"), "final");
 assert.equal(soundAsset("final", "freeEnd"), "free-final");
 assert.equal(soundAsset("gong", "freeEnd"), "gong");
 assert.equal(soundAsset("final", "periodEnd"), "final");
+assert.equal(soundAsset("final", "matchEnd"), "match-final");
+assert.equal(soundAsset("whistle", "matchEnd"), "match-final");
+for (const key of ["gong", "prep", "alert"] as const) assert.equal(soundAsset(key, "matchEnd"), key);
 for (const output of manifest.outputs) {
   const bytes = fs.readFileSync(path.join(root, output.file));
   assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"), output.sha256);
@@ -48,6 +51,16 @@ for (const output of manifest.outputs) {
   }
 }
 const buzzer = fs.readFileSync(path.join(root, "whistle.wav"));
+const triple = fs.readFileSync(path.join(root, "match-final.wav"));
+const rate = 44100, frameBytes = 4, burst = Math.round(rate * .300), gap = Math.round(rate * .140);
+assert.equal(triple.length, 44 + (3 * burst + 2 * gap) * frameBytes);
+const firstPulse = triple.subarray(44, 44 + burst * frameBytes);
+assert(firstPulse.some((byte: number) => byte !== 0));
+for (let i = 0; i < 3; i++) {
+  const start = 44 + i * (burst + gap) * frameBytes;
+  assert.deepEqual(triple.subarray(start, start + burst * frameBytes), firstPulse);
+  if (i < 2) assert(triple.subarray(start + burst * frameBytes, start + (burst + gap) * frameBytes).every((byte: number) => byte === 0));
+}
 assert.deepEqual(fs.readFileSync(path.join(root, "final.wav")), buzzer, "Start and end use the exact same approved buzzer");
 assert.deepEqual(fs.readFileSync(path.join(root, "free-final.wav")), buzzer, "Free timer uses the exact same approved buzzer");
 assert.notDeepEqual(fs.readFileSync(path.join(root, "prep.wav")), buzzer, "Team call is a distinct signature");
@@ -55,7 +68,8 @@ const periodChoices = {whistle:"whistle",final:"final",alert:"alert",prep:"prep"
 for (const key of Object.keys(periodChoices) as SoundKey[]) {
   assert.equal(soundAsset(key, soundPreviewContext("periodSound")), periodChoices[key]);
   for (const preference of ["startSound", "goalSound", "minuteSound", "endSound", "warmupSound"] as SoundPreference[]) {
-    assert.equal(soundAsset(key, soundPreviewContext(preference)), key, "Alternative saved selections remain effective in previews");
+    const expected = preference === "endSound" && (key === "final" || key === "whistle") ? "match-final" : key;
+    assert.equal(soundAsset(key, soundPreviewContext(preference)), expected, "Alternative saved selections remain effective in previews");
   }
 }
 
@@ -96,6 +110,8 @@ async function testPlayer() {
   assert.equal(path.basename(created[4].source), "whistle.wav");
   await playSound("prep", soundPreviewContext("warmupSound"));
   assert.equal(path.basename(created[5].source), "prep.wav");
+  await playSound("final", soundPreviewContext("endSound"));
+  assert.equal(path.basename(created[6].source), "match-final.wav", "The match-end preview uses the three-pulse resource");
   assert(created.every(p => p.volume === .8 && p.plays === 1 && p.seeks[0] === 0));
   assert(!created.some(p => path.basename(p.source) === "confirmation.wav"), "E1 has no new trigger");
   for (const item of SOUND_CATALOG) {

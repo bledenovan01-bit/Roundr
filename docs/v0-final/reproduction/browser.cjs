@@ -11,7 +11,7 @@ fs.mkdirSync(out, {recursive:true});
     const context = await browser.newContext({viewport});
     const page = await context.newPage(), errors = [];
     page.on('pageerror', e => errors.push(String(e)));
-    await context.addInitScript(f => { Date.now = () => f.now; localStorage.setItem('roundr.welcome.v1','seen'); for(const [k,v] of Object.entries(f.storage))localStorage.setItem(k,v); }, fixture || {now:1793000000000,storage:{}});
+    await context.addInitScript(f => { Date.now = () => f.now; localStorage.setItem('roundr.welcome.v2','seen'); for(const [k,v] of Object.entries(f.storage))localStorage.setItem(k,v); }, fixture || {now:1793000000000,storage:{}});
     try {
       await page.goto(base + route, {timeout:180000});
       if(route === '/') await page.getByTestId('home-screen').waitFor({timeout:60000});

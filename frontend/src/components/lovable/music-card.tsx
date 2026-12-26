@@ -96,7 +96,7 @@ function RoundButton({
 
 const musicLabelStyle = () => ({
   fontFamily: f.extrabold,
-  fontSize: 11,
+  fontSize: 12,
   lineHeight: 110 / 7,
   letterSpacing: 1.32,
   color: c.muted,

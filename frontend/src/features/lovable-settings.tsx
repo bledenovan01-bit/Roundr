@@ -287,6 +287,7 @@ export default function LovableSettings() {
       <ConfigCard key="appearance" title="Apparence" hint="Thème de l'app">
         <View testID="settings-theme" accessibilityRole="radiogroup" accessibilityLabel="Thème de l'app">
           <Options
+            flexible
             value={p.theme}
             options={[
               { value: "dark", label: "Sombre" },

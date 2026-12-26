@@ -81,7 +81,8 @@ export function LovableTeamMaker() {
     </ConfigCard>);
     cards.push(<ConfigCard key="count" title="Nombre d'équipes"><View style={{flexDirection:"row",gap:8}}>{[2,3,4,5,6,7,8].map(n=><View key={n} style={{flex:1}}><ChipNumber value={n} active={teamCount===n} onPress={()=>{setTeamCount(n);setMeta(tournamentTeams(n));}}/></View>)}</View></ConfigCard>);
     cards.push(<PhaseSummary key="summary">{playerCount(actualPlayers.length)} · {teamCount} équipes · {Math.floor(actualPlayers.length/teamCount)}{actualPlayers.length%teamCount?" à "+Math.ceil(actualPlayers.length/teamCount):""} par équipe.</PhaseSummary>);
-    if(tooFew)cards.push(<TeamError key="few">Ajoute au moins {teamCount} joueurs pour créer {teamCount} équipes.</TeamError>);
+    // Guidance, not an error: nothing has failed yet and the draw button stays disabled.
+    if(tooFew)cards.push(<Text key="few" testID="team-builder-too-few" style={s.importHint}>Ajoute au moins {teamCount} joueurs pour créer {teamCount} équipes.</Text>);
     if(invalidPlayers)cards.push(<TeamError key="invalid-players">Chaque joueur doit avoir un nom différent et non vide. Modifie ou retire les doublons avant le tirage.</TeamError>);
   } else {
     cards.push(<PhaseSummary key="summary">{pickedName?"Choisis l'équipe où déplacer "+pickedName+".":"Touche un joueur pour le déplacer dans une autre équipe."}</PhaseSummary>);

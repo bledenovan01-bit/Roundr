@@ -89,6 +89,16 @@ async function main() {
   tick(cupBase+60000); assert.match(notice()!.message,/1 minute/); assert.deepEqual(audio,[]);
   assert.match(src("features/tournament-configuration.tsx"),/title="Sons \/ effets"/);
 
+  // REC-002: a finished match selects its own context; the free timer and
+  // period cue remain independent, and the same match never replays the cue.
+  now += 1_000_000;
+  const finishBase = start({...defaultConfig("classique"),mode:"classique",totalMin:2,periods:1,additional:false} as AnyConfig);
+  tick(finishBase+120000);
+  assert.equal(store.getStoreState().session!.live!.stage,"finished");
+  assert.deepEqual(audio,["final:matchEnd"]);
+  tick(finishBase+120250);
+  assert.deepEqual(audio,["final:matchEnd"]);
+
   // 7: countdown alerts play the configured minute sound once and share the visual cue.
   now += 1_000_000; audio.length = 0;
   const ready = createFreeTimer({...freeDefaults("countdown"),durationMs:120000} as any);

@@ -365,7 +365,7 @@ function playSessionCue(next: Session, soundEvent: SessionEvent["kind"]) {
   const sound = sounds[soundEvent];
   const localSoundControl = next.config.mode !== "custom" && next.config.soundControl === "session";
   const sessionSound = !localSoundControl || next.config.sounds;
-  if (p.sounds && sessionSound && sound && sound !== "off") void playSound(sound, soundEvent === "periodEnd" ? "periodEnd" : undefined);
+  if (p.sounds && sessionSound && sound && sound !== "off") void playSound(sound, soundEvent === "periodEnd" || soundEvent === "matchEnd" ? soundEvent : undefined);
   if (p.vibrations) void Haptics.selectionAsync().catch(() => {});
 }
 function showSessionCue(session: Session, cue: SessionEvent) {

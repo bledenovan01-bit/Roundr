@@ -146,8 +146,8 @@ export function TournamentBadge({
         backgroundColor: withAlpha(accent, 0.16),
         color: accent,
         fontFamily: f.extrabold,
-        fontSize: 11,
-        lineHeight: 16.5,
+        fontSize: 12,
+        lineHeight: 17,
       }}
     >
       {text}
@@ -338,7 +338,7 @@ export function TournamentFixtures({
                 <Text
                   style={[
                     h.eyebrow,
-                    { fontSize: 10, lineHeight: 15, letterSpacing: 0.8 },
+                    { fontSize: 12, lineHeight: 16, letterSpacing: 0.8 },
                   ]}
                 >
                   {fixtureLabel(s, m).toUpperCase()}
@@ -356,7 +356,7 @@ export function TournamentFixtures({
                   ]}
                 >
                   {teamLabel({ ...s, matches: projection.fixtures }, m.a)}{" "}
-                  <Text style={[h.hint, { fontSize: 11 }]}>vs</Text>{" "}
+                  <Text style={[h.hint, { fontSize: 12 }]}>vs</Text>{" "}
                   {teamLabel({ ...s, matches: projection.fixtures }, m.b)}
                 </Text>
               </View>
@@ -370,7 +370,7 @@ export function TournamentFixtures({
                       ? { fontFamily: f.extrabold }
                       : {
                           fontFamily: "ManropeRefined-Bold",
-                          fontSize: 11,
+                          fontSize: 12,
                           color: c.muted,
                         },
                   ]}
@@ -382,7 +382,7 @@ export function TournamentFixtures({
                       : "En attente"}
                 </Text>
                 {resultHow(m) ? (
-                  <Text style={[h.hint, { fontSize: 10 }]}>{resultHow(m)}</Text>
+                  <Text style={[h.hint, { fontSize: 12 }]}>{resultHow(m)}</Text>
                 ) : null}
                 {finished && canCorrect && onCorrect ? (
                   <Pressable

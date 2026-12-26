@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { MatchAction, MatchSheet } from "./match-ui";
-import { lovable, lovableFont, themed } from "@/src/visual/lovable";
+import { lovable, lovableFont, typeRoles, themed } from "@/src/visual/lovable";
 
 export type ModeId = "classique" | "maracana" | "cup" | "survie" | "custom";
 
@@ -48,9 +48,9 @@ export function ModeHelpSheet({ mode, onClose }: { mode: ModeId; onClose: () => 
 }
 
 const styles = themed(() => StyleSheet.create({
-  title: { fontFamily: lovableFont.extrabold, fontSize: 20, lineHeight: 28, color: lovable.foreground, textAlign: "center" },
+  title: { ...typeRoles.pageTitle, color: lovable.foreground, textAlign: "center" },
   lines: { gap: 12 },
   line: { gap: 2 },
   label: { fontFamily: lovableFont.extrabold, fontSize: 13, lineHeight: 18, color: lovable.primary },
-  text: { fontFamily: lovableFont.regular, fontSize: 15, lineHeight: 22, color: lovable.foreground },
+  text: { ...typeRoles.body, color: lovable.foreground },
 }));

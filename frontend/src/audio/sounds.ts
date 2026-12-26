@@ -18,6 +18,7 @@ const SOURCES: Record<SoundAsset, number> = {
   alert: require("../../assets/sounds/alert.wav"),
   whistle: require("../../assets/sounds/whistle.wav"),
   final: require("../../assets/sounds/final.wav"),
+  "match-final": require("../../assets/sounds/match-final.wav"),
   prep: require("../../assets/sounds/prep.wav"),
   "free-final": require("../../assets/sounds/free-final.wav"),
   // Selected E1 resource, reserved: no confirmation event exists in this base.
@@ -33,7 +34,7 @@ export function soundOptions(preference: SoundPreference, selected: SoundKey | "
   const preferredBuzzer = preference === "periodSound" || preference === "endSound" ? "final" : "whistle";
   for (const item of SOUND_CATALOG) {
     const asset = soundAsset(item.key, soundPreviewContext(preference));
-    const buzzer = asset === "whistle" || asset === "final" || asset === "free-final";
+    const buzzer = asset === "whistle" || asset === "final" || asset === "free-final" || asset === "match-final";
     const family = buzzer ? "buzzer" : asset;
     const existing = choices.get(family);
     if (!existing || item.key === selected || (buzzer && existing.value !== selected && item.key === preferredBuzzer)) {

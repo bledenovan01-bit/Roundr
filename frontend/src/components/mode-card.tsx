@@ -1,16 +1,16 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import * as Haptics from "@/src/haptics";
-import { brand, lovable, lovableFont, withAlpha, themed } from "@/src/visual/lovable";
+import { lovable, lovableFont, typeRoles, withAlpha, themed } from "@/src/visual/lovable";
 import { LovableIcon, type LovableIconName } from "./lovable/icon";
+import { ModeIconTile } from "./lovable/mode-icon-tile";
 
 type Props = {
   title: string;
   description?: string;
   icon: LovableIconName;
-  /** Colour of the icon tile. With `solid`, the tile is filled and the pictogram is light. */
+  /** Theme-aware colour of the icon tile. */
   accent: string;
-  solid?: boolean;
   onPress: () => void;
   /** Shows a "?" button that explains the mode without opening it. */
   onHelp?: () => void;
@@ -23,17 +23,12 @@ type Props = {
 };
 
 // Shared home tile. No entrance animation: all cards appear together.
-export function ModeCard({ title, description, icon, accent, solid, onPress, onHelp, testID, quiet, resume, children, style, onLayout }: Props) {
-  const tile = solid
-    ? { backgroundColor: accent, borderColor: accent }
-    : resume
-      ? { backgroundColor: "transparent", borderColor: lovable.primary, borderRadius: 23 }
-      : { backgroundColor: withAlpha(accent, 0.16), borderColor: withAlpha(accent, 0.35) };
-  const pictogram = solid ? brand.paper : resume ? lovable.primary : quiet || icon === "timer" ? lovable.muted : accent;
+export function ModeCard({ title, description, icon, accent, onPress, onHelp, testID, quiet, resume, children, style, onLayout }: Props) {
+  const pictogram = resume ? lovable.primary : accent;
   const content = <>
-    <View style={[styles.icon, tile]}>
-      <LovableIcon name={icon} size={solid ? 22 : 18} color={pictogram} />
-    </View>
+    <ModeIconTile color={pictogram}>
+      <LovableIcon name={icon} size={22} color={pictogram} />
+    </ModeIconTile>
     <View style={styles.copy}>
       <Text testID={`${testID}-title`} style={[styles.title, resume && { color: lovable.primary }]}>{title}</Text>
       {description ? <Text testID={`${testID}-description`} style={styles.description}>{description}</Text> : null}
@@ -61,7 +56,7 @@ export function ModeCard({ title, description, icon, accent, solid, onPress, onH
 }
 
 export const homeCopyStyles = themed(() => (StyleSheet.create({
-  detail: { fontFamily: lovableFont.regular, fontSize: 13, lineHeight: 18, color: lovable.muted, includeFontPadding: false },
+  detail: { ...typeRoles.secondary, color: lovable.muted },
   state: { fontFamily: lovableFont.semibold, color: lovable.amber },
   action: { fontFamily: lovableFont.extrabold, color: lovable.primary, marginTop: 5 },
 })));
@@ -73,11 +68,10 @@ const styles = themed(() => (StyleSheet.create({
   quiet: { backgroundColor: "transparent" },
   resume: { backgroundColor: lovable.resume, borderColor: withAlpha(lovable.primary, 0.45) },
   pressed: { transform: [{ scale: 0.97 }] },
-  icon: { width: 46, height: 46, borderRadius: 13, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   copy: { flex: 1, minWidth: 0, gap: 2 },
-  title: { fontFamily: lovableFont.extrabold, fontSize: 16, lineHeight: 22, color: lovable.foreground, includeFontPadding: false },
-  description: { fontFamily: lovableFont.regular, fontSize: 13, lineHeight: 18, color: lovable.muted, includeFontPadding: false },
+  title: { ...typeRoles.sectionTitle, color: lovable.foreground },
+  description: { ...typeRoles.secondary, color: lovable.muted },
   help: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  helpMark: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: withAlpha(lovable.foreground, 0.28), alignItems: "center", justifyContent: "center" },
-  helpText: { fontFamily: lovableFont.extrabold, fontSize: 12, lineHeight: 15, color: lovable.foreground, includeFontPadding: false },
+  helpMark: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: withAlpha(lovable.muted, 0.38), alignItems: "center", justifyContent: "center" },
+  helpText: { fontFamily: lovableFont.semibold, fontSize: 11, lineHeight: 14, color: lovable.muted, includeFontPadding: false },
 })));

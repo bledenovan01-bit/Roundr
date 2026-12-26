@@ -5,10 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { CupConfig, Team } from "@/src/domain/types";
 import { nextPow2 } from "@/src/domain/bracket";
 import { usePreferences } from "@/src/store/preferences";
-import { lovable as c, withAlpha } from "@/src/visual/lovable";
-import { Chip, ConfigCard, ConfigTeams, NumberField, Options, Stepper, Sub, Toggle, ToggleCard, configStyles as s } from "@/src/components/lovable/configuration";
+import { Chip, ConfigCard, ConfigTeams, NumberField, Options, Stepper, Sub, Toggle, ToggleCard, MoreOptions, configStyles as s } from "@/src/components/lovable/configuration";
 import { PhaseAction, PhaseFrame, PhaseInput, PhaseSummary } from "@/src/components/lovable/phase2b-ui";
-import { LovableIcon } from "@/src/components/lovable/icon";
 import { cupPlan, normalizeTournament, tournamentRoundName, tournamentRounds, type TournamentConfig } from "./tournament-config-state";
 
 export function TournamentConfiguration({config,onChange,teams,onTeams,onBack,onLaunch,errors,disabled}:{config:TournamentConfig;onChange:(c:TournamentConfig)=>void;teams:Team[];onTeams:(t:Team[])=>void;onBack:()=>void;onLaunch:()=>void;errors:string[];disabled:boolean}) {
@@ -27,10 +25,18 @@ export function TournamentConfiguration({config,onChange,teams,onTeams,onBack,on
   const rounds=tournamentRounds(config),min=config.mode==="cup"?4:2;
   const saved=prefs.teams, fits=saved.length>=min&&saved.length<=32;
   const title=config.mode==="cup"?"Cup":"Survie";
+  const more:ReactNode[]=[];
   const cards:ReactNode[]=[
-    <ConfigCard key="name" title="Nom de la compétition" hint="Facultatif"><PhaseInput accessibilityLabel="Nom de la compétition" maxLength={40} value={config.name??""} placeholder={title+" du "+new Date().toLocaleDateString("fr-FR")} onChangeText={name=>set({name})}/></ConfigCard>,
     <ConfigCard key="count" title="Nombre d'équipes"><Sub label="Équipes"><Stepper value={config.teamCount} min={min} max={32} unit="équipes" label="le nombre d'équipes" onChange={teamCount=>set({teamCount})}/></Sub></ConfigCard>
   ];
+  cards.push(<ToggleCard key="teams" title="Les équipes" hint={config.draw==="manual"?"Noms, couleurs et ordre":"Noms et couleurs"} on={config.customTeams} set={customTeams=>set({customTeams})}>
+    {saved.length?<View style={{gap:8}}><PhaseAction kind="secondary" height={44} icon="users" label={"Importer mes "+saved.length+" équipes"} disabled={!fits} onPress={()=>{onTeams(saved.map(t=>({...t})));set({teamCount:saved.length});setImported(true);}}/>
+      {!fits?<Text style={s.importHint}>Ce mode accepte de {min} à 32 équipes : ta dernière composition en compte {saved.length}.</Text>:null}
+      {fits&&imported?<Text style={s.importHint}>{saved.length!==config.teamCount?"Le nombre d'équipes a été ajusté à "+saved.length+".":"Composition importée : tu peux encore la modifier ci-dessous."}</Text>:null}
+    </View>:null}
+    <ConfigTeams teams={teams} onChange={onTeams} reorder={config.draw==="manual"} compact={teams.length>8}/>
+  </ToggleCard>);
+  cards.push(<ConfigCard key="name" title="Nom de la compétition" hint="Facultatif"><PhaseInput accessibilityLabel="Nom de la compétition" maxLength={40} value={config.name??""} placeholder={title+" du "+new Date().toLocaleDateString("fr-FR")} onChangeText={name=>set({name})}/></ConfigCard>);
   if(config.mode==="survie") {
     const size=nextPow2(config.teamCount),byes=size-config.teamCount;
     cards.push(<PhaseSummary key="structure">Tableau de {size} · {rounds.length} tour{rounds.length>1?"s":""}{byes?" · "+byes+" équipe"+(byes>1?"s":"")+" exemptée"+(byes>1?"s":"")+" du premier tour":""}.</PhaseSummary>);
@@ -63,27 +69,19 @@ export function TournamentConfiguration({config,onChange,teams,onTeams,onBack,on
   } else {
     cards.push(<ConfigCard key="draw" title="Tirage"><Options value={config.draw} options={[{value:"random",label:"Aléatoire"},{value:"manual",label:"Manuel"}]} onChange={draw=>set({draw})}/></ConfigCard>);
   }
-  cards.push(<ToggleCard key="rounds" title="Durées spécifiques par tour" hint={config.mode==="cup"?"Phases finales":undefined} on={perRound} set={on=>{setPerRound(on);set({roundMinutes:on?{...rememberedRounds}: {}});}}>
+  more.push(<ToggleCard key="rounds" title="Durées spécifiques par tour" hint={config.mode==="cup"?"Phases finales":undefined} on={perRound} set={on=>{setPerRound(on);set({roundMinutes:on?{...rememberedRounds}: {}});}}>
     {rounds.map(n=><Sub key={n} label={tournamentRoundName(n)}><Stepper value={rememberedRounds[n]??config.matchMin} min={1} max={60} unit="min" label={tournamentRoundName(n)} onChange={v=>{const next={...rememberedRounds,[n]:v};setRememberedRounds(next);set({roundMinutes:next});}}/></Sub>)}
   </ToggleCard>);
-  if(config.mode==="cup") cards.push(<ToggleCard key="additional" title="Temps additionnel en poules" on={config.groupAdditional} set={groupAdditional=>setCup({groupAdditional})}/>);
+  if(config.mode==="cup") more.push(<ToggleCard key="additional" title="Temps additionnel en poules" on={config.groupAdditional} set={groupAdditional=>setCup({groupAdditional})}/>);
   if((config.mode==="cup"&&rounds.includes(4))||(config.mode==="survie"&&config.teamCount>=4))
-    cards.push(<ToggleCard key="third" title={config.mode==="cup"?"Petite finale":"Match pour la 3e place"} hint={config.mode==="cup"?"Match pour la 3e place":undefined} on={config.smallFinal} set={smallFinal=>set({smallFinal})}/>);
+    more.push(<ToggleCard key="third" title={config.mode==="cup"?"Petite finale":"Match pour la 3e place"} hint={config.mode==="cup"?"Match pour la 3e place":undefined} on={config.smallFinal} set={smallFinal=>set({smallFinal})}/>);
   cards.push(<ConfigCard key="tie" title="Gestion des égalités" hint="Pour les matchs à élimination">
     <View style={{gap:8}}>{([{value:"shootout",label:"Tirs au but directs"},{value:"extraThenShootout",label:"Prolongation puis tirs au but"},{value:"golden",label:"But en or (le premier but gagne)"}] as const).map(o=><Chip key={o.value} alignStart label={o.label} active={config.drawRule===o.value} onPress={()=>set({drawRule:o.value})}/>)}</View>
     {config.drawRule==="extraThenShootout"?<Sub label="Durée de prolongation"><Stepper value={config.extraMin} min={1} max={15} unit="min" label="la prolongation" onChange={extraMin=>set({extraMin})}/></Sub>:null}
   </ConfigCard>);
-  cards.push(<ToggleCard key="teams" title="Personnaliser les équipes" hint={config.draw==="manual"?"Noms, couleurs et ordre":"Noms et couleurs"} on={config.customTeams} set={customTeams=>set({customTeams})}>
-    {saved.length?<View style={{gap:8}}><PhaseAction kind="secondary" height={44} icon="users" label={"Importer mes "+saved.length+" équipes"} disabled={!fits} onPress={()=>{onTeams(saved.map(t=>({...t})));set({teamCount:saved.length});setImported(true);}}/>
-      {!fits?<Text style={s.importHint}>Ce mode accepte de {min} à 32 équipes : ta dernière composition en compte {saved.length}.</Text>:null}
-      {fits&&imported?<Text style={s.importHint}>{saved.length!==config.teamCount?"Le nombre d'équipes a été ajusté à "+saved.length+".":"Composition importée : tu peux encore la modifier ci-dessous."}</Text>:null}
-    </View>:null}
-    <ConfigTeams teams={teams} onChange={onTeams} reorder={config.draw==="manual"} compact={teams.length>8}/>
-  </ToggleCard>);
-  cards.push(<ToggleCard key="sounds" title="Sons / effets" hint="Coup de sifflet de début et de fin" on={config.sounds} set={sounds=>set({sounds,soundControl:"session"})}/>);
+  more.push(<ToggleCard key="sounds" title="Sons / effets" hint="Alertes et son de départ / fin" on={config.sounds} set={sounds=>set({sounds,soundControl:"session"})}/>);
+  cards.push(<MoreOptions key="more">{more}</MoreOptions>);
   const otherErrors=errors.filter(e=>e!=="Chaque équipe doit avoir un nom."&&e!=="Deux équipes portent le même nom.");
   if(otherErrors.length)cards.push(<View key="errors" style={{gap:8}}>{otherErrors.map(e=><Text key={e} accessibilityRole="alert" style={s.error}>{e}</Text>)}</View>);
-  const color=config.mode==="cup"?c.cup:c.survie;
-  const intro=<View style={s.intro}><View style={[s.modeIcon,{backgroundColor:withAlpha(color,.16),borderColor:withAlpha(color,.35)}]}><LovableIcon name={config.mode==="cup"?"trophy":"swords"} color={color} size={22}/></View><Text style={s.introText}>{config.mode==="cup"?"Des poules pour tout le monde, puis les meilleurs filent en phases finales. Jusqu'au titre.":"Élimination directe : le gagnant avance, le perdant sort. Jusqu'au dernier debout."}</Text></View>;
-  return <PhaseFrame title={title} subtitle="Paramètres" onBack={onBack} intro={intro} footer={<PhaseAction testID="config-launch" label={config.mode==="cup"?"Lancer la Cup":"Lancer la Survie"} onPress={onLaunch} disabled={disabled} icon="play"/>}>{cards}</PhaseFrame>;
+  return <PhaseFrame title={title} subtitle="Paramètres" onBack={onBack} footer={<PhaseAction testID="config-launch" label={config.mode==="cup"?"Préparer la Cup":"Préparer la Survie"} onPress={onLaunch} disabled={disabled} icon="play"/>}>{cards}</PhaseFrame>;
 }

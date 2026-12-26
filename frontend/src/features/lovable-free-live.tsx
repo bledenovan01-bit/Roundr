@@ -27,6 +27,9 @@ import {
   CarouselDot,
   MatchAction,
   MatchIcon,
+  FullScreenButton,
+  GoalControls,
+  MatchScoreboard,
   MatchSheet,
   m,
   pressedControl,
@@ -34,7 +37,7 @@ import {
 import {
   CLOCK_FILL_MAX_FONT_SCALE,
   FREE_CAROUSEL_CHROME,
-  MATCH_NOTICE_INSET,
+  CLOCK_TOOLBAR_HEIGHT,
   freeClockLayout,
 } from "./chrono-layout";
 import { FreeClockTrack } from "@/src/components/lovable/free-clock";
@@ -71,33 +74,12 @@ import { useAlertPermissionGate } from "@/src/components/lovable/alert-permissio
 import {
   lovable as c,
   lovableFont as f,
+  typeRoles,
   withAlpha, themed } from "@/src/visual/lovable";
+import { ReadySummary } from "@/src/components/lovable/ready-summary";
+import { freeReadyRows, showClockCents } from "./ready-presentation";
 import { freeDuration } from "@/src/domain/free-configuration";
 
-function ScoreControl({ name, color, disabled, canRemove, onChange }: {
-  name: string;
-  color: string;
-  disabled: boolean;
-  canRemove: boolean;
-  onChange: (n: 1 | -1) => void;
-}) {
-  return (
-    <View style={{ flexDirection: "row", gap: 4 }}>
-      {([-1, 1] as const).map(delta => {
-        const blocked = disabled || (delta < 0 && !canRemove);
-        return (
-          <Pressable key={delta} accessibilityRole="button"
-            accessibilityLabel={`${delta < 0 ? "Retirer" : "Ajouter"} un but : ${name}`}
-            disabled={blocked} onPress={() => onChange(delta)}
-            style={[s.scoreButton, { minWidth: 44, minHeight: 44, borderColor: color,
-              backgroundColor: withAlpha(color, 0.16), opacity: blocked ? 0.5 : 1 }]}>
-            <Text style={{ fontFamily: f.extrabold, fontSize: 14, color: c.foreground }}>{delta < 0 ? "−1" : "+1"}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
 export function LovableFreeLive() {
   useAppearance();
   const prefs = usePreferences();
@@ -154,6 +136,7 @@ export function LovableFreeLive() {
     step = currentStep(r.state)!,
     isStopwatch = ft.config.kind === "stopwatch",
     blocked = locked || busy || replacing;
+  const shownTime = r.main + (showClockCents(ft.config.kind) ? r.cents : "");
   const title = ft.ui?.name ?? "Chrono libre",
     kind = isStopwatch
       ? "Chronomètre"
@@ -227,10 +210,7 @@ export function LovableFreeLive() {
     if (view !== "music") select(view);
   };
   const carousel = (
-    <View testID="free-carousel" style={[s.carousel, { paddingTop: MATCH_NOTICE_INSET }]}>
-      <View pointerEvents="none" testID="free-notice-host" style={{ position: "absolute", top: 8, left: 10, right: 10, zIndex: 2 }}>
-        <LiveNoticeBanner notice={notice} variant="lovable" />
-      </View>
+    <View testID="free-carousel" style={s.carousel}>
       <View
         accessibilityRole="tablist"
         accessibilityLabel="Affichage du chrono"
@@ -272,7 +252,7 @@ export function LovableFreeLive() {
           </Pressable>
         ))}
       </View>
-      {!showMusic && !blocked ? <Pressable testID="free-giant-open" accessibilityRole="button" accessibilityLabel="Afficher le chrono en plein écran" onPress={() => setGiant(true)} style={{ position: "absolute", top: MATCH_NOTICE_INSET + 50, right: 6, width: 44, height: 44, alignItems: "center", justifyContent: "center", zIndex: 1 }}><MatchIcon name="expand" size={18} color={c.muted} /></Pressable> : null}
+      <View style={{ minHeight: CLOCK_TOOLBAR_HEIGHT, marginTop: land ? 4 : 8, paddingHorizontal: 10, alignItems: "flex-end", justifyContent: "center" }}>{!showMusic && !blocked ? <FullScreenButton testID="free-giant-open" onPress={() => setGiant(true)} /> : null}</View>
       <Pressable
         testID="free-clock"
         // On the music view this wrapper must not hide the card's own buttons.
@@ -282,13 +262,13 @@ export function LovableFreeLive() {
           showMusic
             ? undefined
             : isStopwatch
-              ? r.main + r.cents
+              ? shownTime
               : ft.ui?.elapsed
                 ? "Afficher le temps restant"
                 : "Afficher le temps écoulé"
         }
         disabled={blocked || isStopwatch || showMusic}
-        accessibilityValue={showMusic ? undefined : { text: r.main + r.cents }}
+        accessibilityValue={showMusic ? undefined : { text: shownTime }}
         onPressIn={(event) => {
           clockOrigin.current = {
             x: event.nativeEvent.pageX,
@@ -353,7 +333,7 @@ export function LovableFreeLive() {
             width: 8,
             height: 8,
             borderRadius: 4,
-            backgroundColor: stage === "ended" ? c.error : statusColor,
+            backgroundColor: stage === "ended" ? c.muted : statusColor,
           }}
         >
           {stage === "running" ? (
@@ -380,7 +360,7 @@ export function LovableFreeLive() {
       </View>
     </View>
   );
-  const teamCards = teams.length ? (
+  const teamCards = teams.length === 2 ? <MatchScoreboard teams={[teams[0], teams[1]]} score={[ft.score[0], ft.score[1]]} scoreOn={scoreOn} canScore={!blocked && stage !== "ready"} locked={blocked} beforeKickoff={stage === "ready"} onGoal={score} testIdSuffix="-free" /> : teams.length ? (
     <View
       accessibilityLabel="Équipes"
       style={{
@@ -434,33 +414,19 @@ export function LovableFreeLive() {
               >
                 {team.name}
               </Text>
-              {scoreOn ? (
+              {scoreOn && stage !== "ready" ? (
                 <FreeScore value={ft.score[i]} size={compact ? 20 : 24} />
               ) : null}
-              {compact && scoreOn ? (
-                <ScoreControl
-                  name={team.name}
-                  color={team.color}
-                  canRemove={ft.score[i] > 0}
-                  disabled={blocked || stage === "ready"}
-                  onChange={(d) => score(i, d)}
-                />
-              ) : null}
             </View>
-            {!compact && scoreOn ? (
-              <ScoreControl
-                name={team.name}
-                color={team.color}
-                canRemove={ft.score[i] > 0}
-                disabled={blocked || stage === "ready"}
-                onChange={(d) => score(i, d)}
-              />
+            {scoreOn && stage !== "ready" ? (
+              <GoalControls team={team} side={i} score={ft.score[i]} enabled={!blocked} onGoal={score} testIdPrefix="free" />
             ) : null}
           </View>
         );
       })}
     </View>
   ) : null;
+  const readySummary = stage === "ready" ? <ReadySummary rows={freeReadyRows(ft)} sounds={ft.config.sounds} locked={blocked} onEdit={() => router.push({ pathname: "/chrono-libre", params: { edit: String(ft.createdAt) } })} /> : null;
   const next = stage === "ready" ? ft.steps[0] : ft.steps[ft.stepIndex + 1],
     remaining = ft.steps
       .slice(stage === "ready" ? 0 : ft.stepIndex + 1)
@@ -782,10 +748,10 @@ export function LovableFreeLive() {
           <LovableIcon name="back" color={c.foreground} size={20} />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text accessibilityRole="header" style={[m.title, !land && width <= 360 && {fontSize: 17, lineHeight: 25.5, letterSpacing: 0.3}]} numberOfLines={!land && width <= 360 ? 2 : 1}>
-            {title.toUpperCase()}
+          <Text accessibilityRole="header" style={[m.title, { textAlign: "center", letterSpacing: 0 }, !land && width <= 360 && {fontSize: 17, lineHeight: 25.5, letterSpacing: 0.3}]} numberOfLines={!land && width <= 360 ? 2 : 1}>
+            {title}
           </Text>
-          <Text style={m.subtitle} numberOfLines={1}>
+          <Text style={[m.subtitle, { textAlign: "center" }]} numberOfLines={1}>
             {kind} · {r.status}
           </Text>
         </View>
@@ -803,7 +769,11 @@ export function LovableFreeLive() {
         </Pressable>
       </View>
       {!prefs.keepAwake ? <Text style={[m.hint, { textAlign: "center" }]}>Veille autorisée. Écran verrouillé, la fin est signalée par une notification si tu l’as autorisée.</Text> : null}
+      <View pointerEvents="none" testID="free-notice-host" style={{ marginHorizontal: 20 + Math.max(inset.left, inset.right) }}>
+        <LiveNoticeBanner notice={notice} variant="lovable" />
+      </View>
       <ScrollView
+        testID="free-body"
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
@@ -824,7 +794,7 @@ export function LovableFreeLive() {
             {actionError}
           </Text>
         ) : null}
-        {two && (teamCards || info || laps) ? (
+        {two && (teamCards || info || laps || readySummary) ? (
           <View
             style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}
           >
@@ -833,6 +803,7 @@ export function LovableFreeLive() {
             <View style={{ flex: 1, gap: 10 }}>
               {modeAction}
               {teamCards}
+              {readySummary}
               {info}
               {laps}
             </View>
@@ -841,7 +812,8 @@ export function LovableFreeLive() {
           <View testID="free-centered-content" style={{width: "100%", maxWidth: 520, alignSelf: "center"}}>{carousel}</View>
         ) : (
           <>
-            {/* Portrait: the clock comes first, above the scores. */}
+            {/* Ready: identities first, then clock and settings. */}
+            {stage === "ready" ? teamCards : null}
             {fillClock ? (
               <View
                 testID="free-clock-fill"
@@ -854,7 +826,8 @@ export function LovableFreeLive() {
               carousel
             )}
             {modeAction}
-            {teamCards}
+            {stage !== "ready" ? teamCards : null}
+            {readySummary}
             {info}
             {laps}
           </>
@@ -979,7 +952,7 @@ export function LovableFreeLive() {
           ) : null}
         </MatchSheet>
       ) : null}
-      <GiantChrono visible={giant} time={r.main + r.cents} caption={r.label} status={r.status} scoreLine={scoreOn && teams.length ? ft.score.join(" - ") : null} paused={!ft.running} canPause={!blocked && (stage === "running" || stage === "paused")} notice={notice} onTogglePause={() => perform("toggle")} onClose={() => setGiant(false)} />
+      <GiantChrono visible={giant} time={shownTime} progress={r.progress} caption={r.label} status={r.status} scoreLine={scoreOn && teams.length ? ft.score.join(" – ") : null} paused={!ft.running} canPause={!blocked && (stage === "running" || stage === "paused")} notice={notice} onTogglePause={() => perform("toggle")} onClose={() => setGiant(false)} />
     </View>
   );
 }
@@ -1020,22 +993,13 @@ const s = themed(() => (StyleSheet.create({
     borderRadius: 18,
     backgroundColor: c.card,
   },
-  scoreButton: {
-    borderWidth: 1,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   infoLabel: {
-    fontFamily: f.semibold,
-    fontSize: 13,
-    lineHeight: 19.5,
+    ...typeRoles.label,
     color: c.muted,
   },
   infoValue: {
+    ...typeRoles.label,
     fontFamily: "ManropeRefined-Bold",
-    fontSize: 13,
-    lineHeight: 19.5,
     color: c.foreground,
     textAlign: "right",
   },
@@ -1056,16 +1020,12 @@ const s = themed(() => (StyleSheet.create({
     paddingHorizontal: 4,
   },
   sheetTitle: {
-    fontFamily: f.extrabold,
-    fontSize: 18,
-    lineHeight: 27,
+    ...typeRoles.pageTitle,
     color: c.foreground,
     textAlign: "center",
   },
   sheetText: {
-    fontFamily: f.regular,
-    fontSize: 14,
-    lineHeight: 21,
+    ...typeRoles.body,
     color: c.muted,
     textAlign: "center",
   },

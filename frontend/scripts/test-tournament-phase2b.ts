@@ -22,7 +22,10 @@ assert.equal(cup.matchMin,10);assert.equal(cup.groups,2);assert.equal(cup.qualif
 assert.equal(survie.matchMin,8);assert.equal(survie.extraMin,3);assert.equal(survie.drawRule,"shootout");assert.equal(survie.smallFinal,false);
 assert.equal((defaultConfig("cup") as CupConfig).matchMin,8);assert.equal((defaultConfig("survie") as SurvieConfig).drawRule,"extraThenShootout");
 assert.deepEqual(tournamentTeams(4).map(t=>t.name),["Les Renards","FC Amigos","Panthères","Galactiques"]);
-assert.equal(tournamentTeams(4)[3].color,"#fd393f");
+// Same default colour as in Maracana: Galactiques is violet in every mode.
+assert.equal(tournamentTeams(4)[3].color,"#b671f9");
+assert.equal(tournamentTeams(6)[5].color,"#fd393f");
+assert.equal(new Set(tournamentTeams(28).map(t=>t.color)).size,28);
 for(const mode of ["cup","survie"] as const)assert.deepEqual(validateConfig(tournamentDefaults(mode),tournamentTeams(8)),[]);
 console.log("✓ Cup and Survie use reference defaults, names and colors; old defaults remain unchanged");
 

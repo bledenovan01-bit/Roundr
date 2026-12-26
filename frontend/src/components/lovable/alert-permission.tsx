@@ -32,7 +32,7 @@ export function useAlertPermissionGate(): { gate: (start: () => void) => void; s
   };
   const sheet = pending ? <MatchSheet label="Sifflet téléphone verrouillé" onClose={() => finish(false)}>
     <Text accessibilityRole="header" style={styles.title}>Entendre le sifflet téléphone verrouillé</Text>
-    <Text style={styles.text}>Si l'écran se verrouille ou si tu changes d'appli, Roundr signale la fin de la période par une notification. Ton téléphone va te demander l'autorisation.</Text>
+    <Text style={styles.text}>Si l’écran se verrouille ou si tu changes d’appli, Roundr signale la fin de la période par une notification. Ton téléphone va te demander l’autorisation.</Text>
     <MatchAction testID="alert-permission-allow" label="Autoriser" onPress={() => finish(true)} />
     <MatchAction testID="alert-permission-later" label="Plus tard" kind="text" onPress={() => finish(false)} />
   </MatchSheet> : null;

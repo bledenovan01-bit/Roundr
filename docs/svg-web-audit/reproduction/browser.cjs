@@ -56,7 +56,7 @@ async function functional(browser) {
  };
  const stored=(p,free)=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),free?'roundr.free-timer.v1':'roundr.session.v1');
  const visible=async(p,free)=>{
-  const banner=p.getByTestId(free?'free-notice-banner':'live-notice-banner');assert.equal(await banner.count(),1,'Exactly one banner');
+  const banner=p.getByTestId('live-notice-banner');assert.equal(await banner.count(),1,'Exactly one banner');
   const box=await banner.evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height,opacity:Number(getComputedStyle(e).opacity),pointer:getComputedStyle(e).pointerEvents,text:e.textContent,clippedBy:(()=>{const bad=[];for(let a=e.parentElement;a;a=a.parentElement){const s=getComputedStyle(a),b=a.getBoundingClientRect();if(/auto|scroll|hidden|clip/.test(s.overflowY)&&(r.y<b.y-1||r.bottom>b.bottom+1))bad.push({tag:a.tagName,y:b.y,bottom:b.bottom});}return bad;})()};});
   const dock=await (free?p.getByTestId('free-dock').getByRole('button').first():p.getByTestId('match-end')).boundingBox(),viewport=p.viewportSize();
   assert(box.width>0&&box.height>0&&box.x>=-1&&box.y>=0&&box.right<=viewport.width+1&&box.bottom<=dock.y+1,'Banner must be fully visible above fixed controls: '+JSON.stringify({box,dock}));
@@ -72,7 +72,7 @@ async function functional(browser) {
   for(const target of targets){
    if(process.env.ROUNDR_CASE_FILTER&&!new RegExp(process.env.ROUNDR_CASE_FILTER).test(mode+'-'+target+'-'+viewport.width))continue;
    const {context,page:p,errors,messages,free}=await open(f,viewport,65000);
-   const banner=p.getByTestId(free?'free-notice-banner':'live-notice-banner');
+   const banner=p.getByTestId('live-notice-banner');
    const select=t=>free?p.getByRole('tab',{name:t,exact:true}).click():p.getByTestId('match-view-'+t).click();
    const selected=t=>free?p.getByRole('tab',{name:t,exact:true}).getAttribute('aria-selected'):p.getByTestId('match-view-'+t).getAttribute('aria-current');
    await select(target);await p.clock.runFor(400);assert.equal(await selected(target),'true');
@@ -103,7 +103,7 @@ async function functional(browser) {
   await p.clock.fastForward(length-63000);await p.clock.runFor(2500);await visible(p,free);
   const pause=()=>free?p.getByRole('button',{name:'Pause',exact:true}).click():p.getByTestId('match-pause').click();
   await pause();await p.clock.runFor(100);state=await stored(p,free);assert(free?!state.running:state.live.chrono.runningSince===null);
-  const paused=free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs;await p.clock.fastForward(5000);await p.clock.runFor(300);if(mode==='maracana'){await p.clock.fastForward(5000);await p.clock.runFor(300);}assert.equal(await p.getByTestId(free?'free-notice-banner':'live-notice-banner').count(),0,'Alert expires while paused');state=await stored(p,free);assert.equal(free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs,paused);
+  const paused=free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs;await p.clock.fastForward(5000);await p.clock.runFor(300);if(mode==='maracana'){await p.clock.fastForward(5000);await p.clock.runFor(300);}assert.equal(await p.getByTestId('live-notice-banner').count(),0,'Alert expires while paused');state=await stored(p,free);assert.equal(free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs,paused);
   if(!free){await p.getByTestId('match-goal-0').click();await p.clock.runFor(100);assert.equal((await stored(p,free)).live.score[0],1);}
   const saved=await stored(p,free);await p.reload();await p.getByTestId(free?'free-run-screen':'match-screen').waitFor();await p.clock.runFor(300);
   state=await stored(p,free);assert.equal(free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs,paused);if(!free)assert.deepEqual(state.live.score,saved.live.score);
@@ -121,6 +121,8 @@ async function audioPreviews(browser) {
  const crypto=require('node:crypto');
  const manifest=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../../frontend/assets/sounds/official-manifest.json'),'utf8'));
  const hashes=Object.fromEntries(manifest.outputs.map(o=>[o.file,o.sha256]));
+ // Three short end whistles approved for the final V0 recipe.
+ hashes['match-final.wav']='b2e3fb94573a428c0a338b0ac6fc067e6374ad1e0a1f332c9026d0aafc671949';
  const preferences=['startSound','goalSound','minuteSound','periodSound','endSound','warmupSound'];
  const report=[];
  for(const choice of ['whistle','final','alert','prep','gong','off']){
@@ -146,7 +148,7 @@ async function audioPreviews(browser) {
    await button.click();
    await page.waitForFunction(n=>window.__audioPreviews.length>n,count);
    const call=await page.evaluate(n=>window.__audioPreviews[n],count++);
-   const expected=(key==='periodSound'&&choice==='gong'?'prep':choice)+'.wav';
+   const expected=(key==='endSound'&&['whistle','final'].includes(choice)?'match-final':key==='periodSound'&&choice==='gong'?'final':choice)+'.wav';
    const response=await page.request.get(call.src);assert(response.ok());
    assert.equal(crypto.createHash('sha256').update(await response.body()).digest('hex'),hashes[expected],key+' selected '+choice);
    assert.equal(call.volume,.8);

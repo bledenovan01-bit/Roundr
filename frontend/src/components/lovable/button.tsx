@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 import * as Haptics from "@/src/haptics";
-import { brand, lovable, lovableFont, withAlpha, themed } from "@/src/visual/lovable";
+import { brand, lovable, typeRoles, withAlpha, themed } from "@/src/visual/lovable";
 import { LovableIcon } from "./icon";
 
 // `onPhoto` keeps the bright brand green and dark label of the night pitch, in both themes.
@@ -15,6 +15,6 @@ const styles = themed(() => (StyleSheet.create({
   button: { width: "100%", minHeight: 58, borderRadius: 16, backgroundColor: lovable.primary, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 8, boxShadow: [{ offsetX: 0, offsetY: 14, blurRadius: 36, spreadDistance: -10, color: withAlpha(lovable.primary, 0.7) }] },
   onPhoto: { backgroundColor: brand.ball, boxShadow: [{ offsetX: 0, offsetY: 14, blurRadius: 36, spreadDistance: -10, color: withAlpha(brand.ball, 0.5) }] },
   landscape: { maxWidth: 420, minHeight: 48 },
-  label: { fontFamily: lovableFont.extrabold, color: lovable.onPrimary, fontSize: 16, lineHeight: 160 / 7, includeFontPadding: false },
+  label: { ...typeRoles.primaryAction, color: lovable.onPrimary },
   pressed: { transform: [{ scale: 0.97 }] },
 })));

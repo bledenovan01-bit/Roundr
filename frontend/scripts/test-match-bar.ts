@@ -80,11 +80,12 @@ assert.match(freeBar, /label="Relancer"/);
 assert.match(free, /testID=\{isStopwatch \? "free-lap" : "free-skip"\}/);
 assert.doesNotMatch(free, /onLongPress/, "the gear no longer locks");
 
-// 10. Summaries: Rejouer is the main green action; home is quiet red with a house.
+// 10. Summaries: Rejouer is the main green action; home is neutral with a house.
 for (const file of ["src/features/lovable-match.tsx", "src/features/lovable-maracana-summary.tsx"]) {
   const src = source(file);
   assert.match(src, /testID="result-replay"\s+label="Rejouer"\s+icon="restart"\s+(disabled=\{[^}]*\}\s+)?onPress/, file + ": Rejouer is primary");
-  assert.match(src, /testID="result-home"\s+label="Retour à l’accueil"\s+icon="home"\s+kind="secondary"\s+danger/, file);
+  assert.match(src, /testID="result-home"\s+label="Retour à l’accueil"\s+icon="home"\s+kind="secondary"/, file);
+  assert.doesNotMatch(src, /testID="result-home"[^>]*\bdanger\b/, file);
   assert.match(src, /testID="result-share"\s+label="Partager le résumé"\s+icon="share"\s+kind="secondary"/, file);
 }
 assert.match(match, /testID="maracana-home"\s+label="Retour à l’accueil"\s+icon="home"\s+kind="text"/);
@@ -94,7 +95,7 @@ assert.match(source("app/index.tsx"), /<HomeBannerPhoto \/>/);
 const card = source("src/components/mode-card.tsx");
 assert.match(card, /\{onHelp \? null : <LovableIcon name="chevron"/);
 assert.match(card, /help: \{ width: 44, height: 44/);
-assert.match(card, /helpMark: \{ width: 24, height: 24/);
+assert.match(card, /helpMark: \{ width: 18, height: 18/);
 
 // 12. Prevented navigation goes through `repeat`, never a direct re-dispatch (infinite loop on iPhone).
 for (const file of ["src/hooks/use-subview-back.ts", "src/hooks/use-unsaved-changes.ts"]) {

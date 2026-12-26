@@ -4,11 +4,12 @@ import { useFormWindowDimensions } from "@/src/hooks/use-form-window-dimensions"
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import type { ClassicConfig, MaracanaConfig, Team } from "@/src/domain/types";
-import { lovable as c, lovableFont as f, withAlpha, themed } from "@/src/visual/lovable";
+import { lovable as c, lovableFont as f, typeRoles, withAlpha, themed } from "@/src/visual/lovable";
 import { getPreferences } from "@/src/store/preferences";
 import { referenceTeamPalette } from "@/src/features/lovable-config-state";
 import { LovableBackground } from "./background";
 import { LovableIcon } from "./icon";
+import { classicTotalMinutes } from "@/src/features/ready-presentation";
 
 type Config = ClassicConfig | MaracanaConfig;
 const bold = "ManropeRefined-Bold";
@@ -22,7 +23,7 @@ export function Mark({ name, color = c.foreground, size: customSize }: { name: "
 export function ConfigAction({ label, onPress, disabled = false, primary = false, testID, importTeams = false }: { label: string; onPress: () => void; disabled?: boolean; primary?: boolean; testID?: string; importTeams?: boolean }) {
   const { landscape } = useFormWindowDimensions();
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={({ pressed }) => [s.action, { minHeight: primary ? landscape ? 48 : 56 : importTeams ? 44 : 50, backgroundColor: primary ? c.primary : c.cardRaised, opacity: disabled ? .4 : 1, borderWidth: primary ? 0 : 1 }, pressed && s.pressed]}>
-    {primary ? <Mark name="play" color={c.onPrimary} /> : importTeams ? <LovableIcon name="users" color={c.foreground} /> : null}<Text style={[s.actionText, { color: primary ? c.onPrimary : c.foreground, fontSize: primary ? 16 : 14, lineHeight: primary ? 160 / 7 : 20, fontFamily: primary ? f.extrabold : bold }]}>{label}</Text>
+    {primary ? <Mark name="play" color={c.onPrimary} /> : importTeams ? <LovableIcon name="users" color={c.foreground} /> : null}<Text style={[s.actionText, primary ? typeRoles.primaryAction : typeRoles.secondaryAction, { color: primary ? c.onPrimary : c.foreground }]}>{label}</Text>
   </Pressable>;
 }
 export function LovableConfigFrame({ mode, onBack, onLaunch, disabled, children }: { mode: Config["mode"]; onBack: () => void; onLaunch: () => void; disabled: boolean; children: ReactNode }) {
@@ -36,14 +37,17 @@ export function LovableConfigFrame({ mode, onBack, onLaunch, disabled, children 
     </View>
     {/* RN Web's on-drag blurs inputs on every scroll, including focus/keyboard scrolling. */}
     <ScrollView testID="config-scroll" style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "web" ? "none" : "on-drag"} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 6, paddingLeft: 20 + inset.left, paddingRight: 20 + inset.right, paddingBottom: Math.max(16, inset.bottom), gap: 12, flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start" }}>
-      <View testID="config-intro" style={[s.intro, { width: "100%" }]}><View style={[s.modeIcon, { backgroundColor: withAlpha(mode === "classique" ? c.classic : c.maracana, .16), borderColor: withAlpha(mode === "classique" ? c.classic : c.maracana, .35) }]}><LovableIcon name={mode === "classique" ? "pitch" : "refresh"} color={mode === "classique" ? c.classic : c.maracana} size={22} /></View><Text style={s.introText}>{mode === "classique" ? "Deux équipes, un terrain, un chrono. Règle la durée et les mi-temps, puis coup d'envoi." : "Les équipes tournent à chaque match. Roundr gère la rotation, la file d'attente et le classement."}</Text></View>
       {(children as ReactNode[]).filter(Boolean).map((child, i) => <View key={isValidElement(child) ? child.key ?? i : i} style={{ width: cardWidth }}>{child}</View>)}
     </ScrollView>
-    <View style={{ paddingTop: landscape ? 8 : 12, paddingBottom: Math.max(inset.bottom, landscape ? 10 : 16), paddingLeft: 20 + inset.left, paddingRight: 20 + inset.right, alignItems: "center" }}><View style={{ width: "100%", maxWidth: landscape ? 420 : undefined }}><ConfigAction testID="config-launch" primary label={mode === "classique" ? "Lancer le match" : "Lancer le Maracana"} onPress={onLaunch} disabled={disabled} /></View></View>
+    <View style={{ paddingTop: landscape ? 8 : 12, paddingBottom: Math.max(inset.bottom, landscape ? 10 : 16), paddingLeft: 20 + inset.left, paddingRight: 20 + inset.right, alignItems: "center" }}><View style={{ width: "100%", maxWidth: landscape ? 420 : undefined }}><ConfigAction testID="config-launch" primary label={mode === "classique" ? "Préparer le match" : "Préparer le Maracana"} onPress={onLaunch} disabled={disabled} /></View></View>
   </KeyboardAvoidingView>;
 }
 export function ConfigCard({ title, hint, right, children }: { title: string; hint?: string; right?: ReactNode; children?: ReactNode }) {
   return <View testID={`card-${title}`} style={s.card}><View style={s.cardHead}><View style={{ flexShrink: 1, minWidth: 0 }}><Text accessibilityRole="header" style={s.cardTitle}>{title}</Text>{hint ? <Text style={s.hint}>{hint}</Text> : null}</View>{right}</View>{children}</View>;
+}
+export function MoreOptions({ children }: { children: ReactNode }) {
+  const [expanded, setExpanded] = useState(false);
+  return <View style={s.card} testID="config-more-options"><Pressable accessibilityRole="button" accessibilityLabel="Plus d'options" accessibilityState={{ expanded }} onPress={() => setExpanded(v => !v)} style={({ pressed }) => [s.cardHead, { minHeight: 44 }, pressed && s.pressed]}><Text style={s.cardTitle}>Plus d’options</Text><View style={{ transform: [{ rotate: expanded ? "-90deg" : "90deg" }] }}><LovableIcon name="chevron" color={c.muted} size={18} /></View></Pressable>{expanded ? <View style={{ gap: 8 }}>{children}</View> : null}</View>;
 }
 export function Toggle({ label, on, set }: { label: string; on: boolean; set: (on: boolean) => void }) {
   return <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => set(!on)} hitSlop={7} style={[s.toggle, { backgroundColor: on ? c.primary : c.mutedSurface }]}><View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: on ? c.onPrimary : c.foreground, marginLeft: on ? 23 : 3 }} /></Pressable>;
@@ -94,24 +98,29 @@ export function useLovableConfigCards({ config, onChange, teams, onTeams, extra 
   const [rememberedGoals, setRememberedGoals] = useState(config.mode === "maracana" ? config.end.goalTarget ?? 3 : 3);
   const compact = (landscape ? (width - inset.left - inset.right - 52) / 2 : width - inset.left - inset.right - 40) - 30 <= 360;
   const cards: ReactNode[] = [];
+  const more: ReactNode[] = [];
+  if (config.mode === "maracana") {
+    const set = (p: Partial<MaracanaConfig>) => onChange({ ...config, ...p });
+    cards.push(<ConfigCard key="count" title="Nombre d'équipes"><View style={{ flexDirection: "row", gap: 8 }}>{[3, 4, 5, 6, 7, 8].map(n => <View key={n} style={{ flex: 1 }}><Chip label={String(n)} testID={`teams-${n}`} active={config.teamCount === n} onPress={() => set({ teamCount: n })} /></View>)}</View></ConfigCard>);
+  }
+  cards.push(<ToggleCard key="teams" title="Les équipes" hint="Noms et couleurs" on={config.customTeams} set={customTeams => onChange({ ...config, customTeams })}><CompositionPicker config={config} onUse={saved => { onTeams(saved); onChange(config.mode === "maracana" ? { ...config, teamCount: saved.length } : config); }} /><ConfigTeams teams={teams} onChange={onTeams} /></ToggleCard>);
   const duration = config.mode === "classique" ? config.totalMin : config.matchMin;
   cards.push(<Duration key="duration" mode={config.mode} value={duration} compact={compact} onChange={n => onChange(config.mode === "classique" ? { ...config, totalMin: n } : { ...config, matchMin: n })} />);
   if (config.mode === "classique") {
     const set = (p: Partial<ClassicConfig>) => onChange({ ...config, ...p });
     cards.push(<ConfigCard key="format" title="Format"><Options value={String(config.periods)} options={[{ value: "1", label: "Une période" }, { value: "2", label: "Deux mi-temps" }]} onChange={v => set({ periods: Number(v) as 1 | 2 })} />{config.periods === 2 ? <Sub label="Pause à la mi-temps"><Stepper value={config.breakMin} min={1} max={20} unit="min" label="la pause" onChange={breakMin => set({ breakMin })} /></Sub> : null}</ConfigCard>);
-    cards.push(<View key="summary" testID="classic-periods-note" style={s.summary}><Mark name="info" color={c.primary} /><Text style={s.summaryText}>Temps de jeu : {config.periods === 2 ? `2 × ${config.totalMin / 2} min · pause de ${config.breakMin} min non comptée` : `${config.totalMin} min`}.</Text></View>);
-    cards.push(<ToggleCard key="additional" title="Temps additionnel" hint="À la fin de chaque période, fin manuelle" on={config.additional} set={additional => set({ additional })} />);
-    cards.push(<ToggleCard key="score" title="Score" hint="Afficher et compter les buts" on={config.score} set={score => set({ score })} />);
+    cards.push(<View key="summary" testID="classic-periods-note" style={[s.card, s.cardHead]}><View style={{ flex: 1 }}><Text style={s.cardTitle}>Durée totale</Text><Text style={s.hint}>{config.totalMin} min de jeu{config.periods === 2 ? ` + ${config.breakMin} min de pause` : ""}</Text></View><Text style={{ color: c.primary, fontFamily: f.extrabold, fontSize: 20 }}>{classicTotalMinutes(config)} min</Text></View>);
+    more.push(<ToggleCard key="additional" title="Temps additionnel" hint="À la fin de chaque période, fin manuelle" on={config.additional} set={additional => set({ additional })} />);
+    more.push(<ToggleCard key="score" title="Score" hint="Afficher et compter les buts" on={config.score} set={score => set({ score })} />);
   } else {
     const set = (p: Partial<MaracanaConfig>) => onChange({ ...config, ...p });
     cards.push(<ConfigCard key="end" title="Fin du match" hint="Combinables : le premier critère atteint termine le match."><View style={{ flexDirection: "row", gap: 8 }}><View style={{ flex: 1 }}><Chip label="Au temps" check active={config.end.byTime} disabled={config.end.byTime && config.end.goalTarget === null} onPress={() => set({ end: { ...config.end, byTime: !config.end.byTime } })} /></View><View style={{ flex: 1 }}><Chip label="Premier à X buts" check active={config.end.goalTarget !== null} disabled={config.end.goalTarget !== null && !config.end.byTime} onPress={() => { if (config.end.goalTarget !== null) setRememberedGoals(config.end.goalTarget); set({ end: { ...config.end, goalTarget: config.end.goalTarget === null ? rememberedGoals : null } }); }} /></View></View>{config.end.goalTarget !== null ? <Sub label="Objectif de buts"><Stepper value={config.end.goalTarget} min={1} max={10} unit="buts" label="l'objectif de buts" onChange={goalTarget => { setRememberedGoals(goalTarget); set({ end: { ...config.end, goalTarget } }); }} /></Sub> : null}</ConfigCard>);
     cards.push(<ConfigCard key="launch" title="Lancement du prochain match"><Options flexible value={config.launch ?? "manual"} options={[{ value: "manual", label: "Manuel" }, { value: "auto", label: "Automatique" }, { value: "delay", label: "Après un délai" }]} onChange={launch => set({ launch })} />{config.launch === "delay" ? <View style={[s.sub, { flexDirection: "column", alignItems: "stretch", gap: 12 }]}><Options flexible value={String(config.launchDelaySec ?? 60)} options={[{ value: "30", label: "30 secondes" }, { value: "60", label: "1 minute" }, { value: "120", label: "2 minutes" }]} onChange={v => set({ launchDelaySec: Number(v) })} /><View><Text style={[s.subText, {fontSize:12,lineHeight:18}]}>Durée personnalisée (secondes)</Text><NumberField label="Délai personnalisé en secondes" value={config.launchDelaySec ?? 60} onChange={launchDelaySec => set({ launchDelaySec })} /></View></View> : null}</ConfigCard>);
     cards.push(<ConfigCard key="rotation" title="Règle de rotation" hint="À partir de quatre équipes, la rotation classique fait sortir les deux équipes. À trois, une seule équipe sort."><Options flexible value={config.rotation ?? "classic"} options={[{ value: "classic", label: "Rotation classique" }, { value: "winnerStays", label: "Le gagnant reste" }]} onChange={rotation => set({ rotation })} /></ConfigCard>);
     if (config.rotation === "winnerStays" && config.teamCount >= 4) cards.push(<ConfigCard key="draw" title="En cas de match nul" hint="Le gagnant reste, à partir de 4 équipes."><Options flexible value={config.drawRule4 ?? "oneLeaves"} options={[{ value: "oneLeaves", label: "Une équipe sort" }, { value: "bothLeave", label: "Les deux équipes sortent" }]} onChange={drawRule4 => set({ drawRule4 })} /></ConfigCard>);
-    cards.push(<ConfigCard key="count" title="Nombre d'équipes"><View style={{ flexDirection: "row", gap: 8 }}>{[3, 4, 5, 6, 7, 8].map(n => <View key={n} style={{ flex: 1 }}><Chip label={String(n)} testID={`teams-${n}`} active={config.teamCount === n} onPress={() => set({ teamCount: n })} /></View>)}</View></ConfigCard>);
   }
-  cards.push(<ToggleCard key="teams" title="Personnaliser les équipes" hint="Noms et couleurs" on={config.customTeams} set={customTeams => onChange({ ...config, customTeams })}><CompositionPicker config={config} onUse={saved => { onTeams(saved); onChange(config.mode === "maracana" ? { ...config, teamCount: saved.length } : config); }} /><ConfigTeams teams={teams} onChange={onTeams} /></ToggleCard>);
-  cards.push(<ToggleCard key="sounds" title="Sons / effets" hint="Coup de sifflet de début et de fin" on={config.sounds} set={sounds => onChange({ ...config, sounds })} />);
+  more.push(<ToggleCard key="sounds" title="Sons / effets" hint="Alertes et son de départ / fin" on={config.sounds} set={sounds => onChange({ ...config, sounds })} />);
+  cards.push(<MoreOptions key="more">{more}</MoreOptions>);
   if (extra) cards.push(<View key="extra">{extra}</View>);
   return cards;
 }
@@ -140,16 +149,16 @@ const s = themed(() => (StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.background },
   header: { flexDirection: "row", gap: 8, alignItems: "center" },
   back: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.cardRaised, alignItems: "center", justifyContent: "center" },
-  title: { ...rectText, fontFamily: f.extrabold, fontSize: 20, lineHeight: 30, color: c.foreground, textAlign: "center" },
-  subtitle: { ...rectText, fontFamily: f.semibold, fontSize: 12, lineHeight: 18, color: c.muted, marginTop: 2, textAlign: "center" },
+  title: { ...typeRoles.pageTitle, color: c.foreground, textAlign: "center" },
+  subtitle: { ...typeRoles.caption, color: c.muted, marginTop: 2, textAlign: "center" },
   intro: { flexDirection: "row", gap: 12, alignItems: "center", paddingHorizontal: 2, paddingVertical: 4 },
   introText: { ...rectText, flex: 1, color: c.muted, fontFamily: f.regular, fontSize: 13, lineHeight: 18.85 },
   modeIcon: { width: 46, height: 46, borderRadius: 14, borderWidth: 1, borderColor: withAlpha(c.primary, .35), alignItems: "center", justifyContent: "center" },
   card: { padding: 14, gap: 12, borderWidth: 1, borderColor: c.border, borderRadius: 18, backgroundColor: c.card },
   cardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  cardTitle: { ...rectText, fontFamily: f.extrabold, fontSize: 15, lineHeight: 22.5, color: c.foreground },
-  hint: { ...rectText, fontFamily: f.regular, fontSize: 12, lineHeight: 18, color: c.muted, marginTop: 2 },
-  importHint: { ...rectText, fontFamily: f.semibold, fontSize: 12, lineHeight: 18, color: c.muted },
+  cardTitle: { ...typeRoles.sectionTitle, color: c.foreground },
+  hint: { ...typeRoles.secondary, color: c.muted, marginTop: 2 },
+  importHint: { ...typeRoles.label, color: c.muted },
   toggle: { width: 50, height: 44, flexShrink: 0, borderRadius: 999, justifyContent: "center" },
   chip: { minHeight: 44, borderRadius: 12, borderWidth: 1, paddingHorizontal: 8, flexDirection: "row", gap: 5, alignItems: "center", justifyContent: "center" },
   flexChip: { flexGrow: 1, minHeight: 40, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12 },
@@ -160,7 +169,7 @@ const s = themed(() => (StyleSheet.create({
   stepButton: { width: 44, height: 44, borderRadius: 9, backgroundColor: c.cardRaised, alignItems: "center", justifyContent: "center" },
   stepValue: { minWidth: 58, alignItems: "center" },
   stepNumber: { ...rectText, fontFamily: f.extrabold, fontSize: 15, lineHeight: 22.5, color: c.foreground, fontVariant: ["tabular-nums"] },
-  unit: { fontSize: 11, color: c.muted },
+  unit: { fontSize: 12, color: c.muted },
   summary: { flexDirection: "row", gap: 10, alignItems: "flex-start", paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: withAlpha(c.primary, .14) },
   summaryText: { ...rectText, flex: 1, fontFamily: f.semibold, color: c.foreground, fontSize: 12, lineHeight: 17.4 },
   input: { ...rectText, minWidth: 0, height: 44, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.secondary, color: c.foreground, paddingHorizontal: 12, paddingVertical: 0, fontSize: 15, fontFamily: bold },

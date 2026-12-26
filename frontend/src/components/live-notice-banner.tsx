@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { AccessibilityInfo, Animated, Pressable, Text, View, useWindowDimensions } from "react-native";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { fontFamily, makeStyles, radius, spacing, useTheme } from "@/src/theme";
-import { lovable, themeName, withAlpha } from "@/src/visual/lovable";
+import { lovable, themeName, typeRoles, withAlpha } from "@/src/visual/lovable";
 import { MatchIcon } from "./lovable/match-ui";
 
 export type LiveNoticeTone = "warmup" | "time";
@@ -74,7 +74,7 @@ export function LiveNoticeBanner({ notice, variant="legacy", action }: { notice:
       {variant==="lovable"?<MatchIcon name={action?"restart":warm?"megaphone":"timer"} size={18} color={warm?lovable.primary:lovable.amber}/>:<View style={[styles.iconWrap, { backgroundColor: accent }]}>
         <MaterialCommunityIcons name={icon} size={18} color={colors.surface} />
       </View>}
-      <Text style={[styles.message, { color: colors.onSurface },variant==="lovable"&&{flex:undefined,flexGrow:0,flexShrink:1,flexBasis:"auto",fontFamily:"ManropeRefined-Bold",fontSize:shortLandscape?13:14,lineHeight:shortLandscape?16.25:17.5,color:warm?lovable.primary:lovable.amber,textAlign:"center"}]} numberOfLines={3}>
+      <Text style={[styles.message, { color: colors.onSurface },variant==="lovable"&&{...typeRoles.secondaryAction,flex:undefined,flexGrow:0,flexShrink:1,flexBasis:"auto",fontSize:shortLandscape?13:14,lineHeight:shortLandscape?18:20,color:warm?lovable.primary:lovable.amber,textAlign:"center"}]} numberOfLines={3}>
         {shown.message}
       </Text>
     </Animated.View>
