@@ -794,7 +794,7 @@ export function LovableFreeLive() {
             {actionError}
           </Text>
         ) : null}
-        {two && (teamCards || info || laps || readySummary) ? (
+        {two && (teamCards || info || laps) ? (
           <View
             style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}
           >
@@ -809,7 +809,10 @@ export function LovableFreeLive() {
             </View>
           </View>
         ) : two ? (
-          <View testID="free-centered-content" style={{width: "100%", maxWidth: 520, alignSelf: "center"}}>{carousel}</View>
+          <View testID="free-centered-content" style={{width: "100%", maxWidth: 520, alignSelf: "center", gap: 10}}>
+            {carousel}
+            {readySummary}
+          </View>
         ) : (
           <>
             {/* Ready: identities first, then clock and settings. */}
