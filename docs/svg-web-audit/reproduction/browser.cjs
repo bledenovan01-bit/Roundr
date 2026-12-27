@@ -111,7 +111,7 @@ async function functional(browser) {
   const saved=await stored(p,free);await p.reload();await p.getByTestId(free?'free-run-screen':'match-screen').waitFor();await p.clock.runFor(300);
   state=await stored(p,free);assert.equal(free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs,paused);if(!free)assert.deepEqual(state.live.score,saved.live.score);
   await p.getByRole('button',{name:'Reprendre',exact:true}).click();await p.clock.runFor(1000);state=await stored(p,free);assert(free?state.running:state.live.chrono.runningSince!==null);
-  if(free){await p.getByRole('button',{name:'Fin',exact:true}).click();await p.clock.runFor(300);await p.getByRole('button',{name:'Terminer la session',exact:true}).click();await p.clock.runFor(500);assert.equal(new URL(p.url()).pathname,'/');}
+  if(free){await p.getByTestId('free-end').click();await p.clock.runFor(300);const sheet=p.getByTestId('match-sheet');await sheet.getByRole('button',{name:'Terminer la session',exact:true}).click();await p.clock.runFor(500);assert.equal(new URL(p.url()).pathname,'/');}
   else {await p.getByTestId('match-end').click();await p.clock.runFor(300);assert.notEqual((await stored(p,free)).live.stage,'period');}
   checkpoint(mode+'-controls-and-reload',{kind:'lifecycle',start:true,pause:true,pausedTimeStable:true,resume:true,score:!free,reloadPreservesState:true,end:true},errors,messages);await context.close();
  }
