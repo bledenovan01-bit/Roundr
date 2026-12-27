@@ -1,32 +1,28 @@
-# Roundr — sources de l’identité sonore définitive
+# Roundr — sources de la signature sonore sportive
 
-Validation définitive demandée par le propriétaire le 27 octobre 2026. Sources Freesound déjà vérifiées CC0 1.0 ; les fichiers finaux sont exclusivement les variantes des deux packs validés, sans nouveau traitement.
+Sélection validée par le propriétaire le 20 décembre 2026. Les quatre WAV du pack Lot 2 sont copiés à l'identique, sans nouveau traitement. Les fichiers `whistle.wav`, `final.wav` et `free-final.wav` contiennent les mêmes octets du Buzzer sportif, conformément à la validation. Le son de confirmation existant est conservé sans déclencheur.
 
-| Référence | Source / auteur | Livraison |
+| Son | Source / auteur | Provenance |
 |---|---|---|
-| A2 | [Metal Whistle — strongbot, 568995](https://freesound.org/people/strongbot/sounds/568995/) | whistle.wav équilibré ; final.wav P2, deux courts puis un long naturel |
-| B1 | [Millerntor Stadium Goal Reaction — itmightgetloud / Philipp Feit, 829455](https://freesound.org/people/itmightgetloud/sounds/829455/) | alert.wav V2 exacte, 1,25–3,65 s du WAV de référence de 4 s, soit 1,60–4,00 s du Freesound original |
-| C1 | [Digital Interface Alert 20 — JW_Audio, 815943](https://freesound.org/people/JW_Audio/sounds/815943/) | gong.wav équilibré |
-| D1-A / D2 | [Hint — dland, 320181](https://freesound.org/people/dland/sounds/320181/) | prep.wav équilibré ; free-final.wav = deux copies PCM identiques séparées par 160 ms |
-| E1 | [Menu Selection Click — NenadSimic, 171697](https://freesound.org/people/NenadSimic/sounds/171697/) | confirmation.wav équilibré, sans événement |
+| Buzzer sportif | [Naïma, Freesound 510026](https://freesound.org/people/Na%C3%AFma/sounds/510026/) | `01-debut-fin-match.wav`, silence initial retiré avant validation |
+| Goal Horn prolongé | [SFXMint — Short Blast Goal Horn 08](https://sfxmint.com/sounds/goal-horn-08) | `02-but.wav`, variante prolongée validée |
+| Airplane Cabin Chime | [Qvantor, Freesound 879806](https://freesound.org/people/Qvantor/sounds/879806/) | `03-echauffement-appel.wav`, variante B2 |
+| Vibraphone grave | [Qvantor, Freesound 879784](https://freesound.org/people/Qvantor/sounds/879784/) | `04-alerte-temps.wav`, variante C (-7 demi-tons) |
+| Confirmation (conservée) | [Menu Selection Click — NenadSimic, Freesound 171697](https://freesound.org/people/nenadsimic/sounds/171697/) | E1 équilibré, pack approuvé du 27 octobre 2026 |
 
-[Licence CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Les cinq originaux fournis par le propriétaire sont identifiés par leur empreinte dans official-manifest.json. Ce manifeste conserve également les ZIP validés, leurs empreintes, les membres exacts et celles des sept WAV. Les traitements antérieurs à la validation et les mesures figurent dans les packs d’écoute.
+Le pack Lot 2 indique une licence [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) pour les quatre sources. Les noms, URLs, empreintes des fichiers source et membres approuvés sont conservés dans `official-manifest.json`. La sonie courte estimée du pack est de -11,96 dB ; les crêtes individuelles sont au plus à -1 dBFS. L'équilibre perçu reste à vérifier sur téléphone et au bord du terrain.
 
-Les six fichiers hors but viennent de Roundr_Pack_Ecoute_2026-10-27_PR17.zip. B1 vient de Roundr_B1_Explosion_Comparatif_2026-10-27.zip, membre B1_V2_1.25-3.65s_2s40.wav : ni V1, ni V3, ni l’ancienne version courte. Aucun extrait n’est recréé depuis les originaux. prepare-official-audio.py recopie seulement les membres approuvés après vérification.
+## Correspondances par défaut
 
-## Correspondances et préférences conservées
-
-| Événement existant | Préférence / appel | Ressource par défaut |
+| Événement existant | Préférence / contexte | Ressource |
 |---|---|---|
-| Début de match | startSound / whistle | A2 équilibré |
-| But | goalSound / alert | B1 V2 |
-| 1 minute / 30 secondes restantes | minuteSound / gong | C1 équilibré |
-| Fin de période | periodSound / gong, contexte periodEnd | D1-A équilibré |
-| Fin de match | endSound / final | P2, trois coups |
-| Préparation / échauffement | warmupSound / prep | D1-A équilibré |
-| Transition libre | gong, contexte freeTransition | D1-A équilibré |
-| Fin libre | final, contexte freeEnd | D2 équilibré, 160 ms |
+| Début / reprise de période | startSound / whistle | whistle.wav — Buzzer sportif |
+| But | goalSound / alert | alert.wav — Goal Horn |
+| 1 minute / 30 secondes restantes | minuteSound / gong | gong.wav — Vibraphone grave |
+| Fin de période / prolongation | periodSound / gong, periodEnd | final.wav — Buzzer sportif |
+| Échauffement / appel des équipes | warmupSound / prep | prep.wav — Airplane Cabin Chime |
+| Transition d'intervalle | periodSound / gong, freeTransition | final.wav — Buzzer sportif |
+| Fin du match | endSound / final | final.wav — Buzzer sportif |
+| Fin du chrono libre | endSound / final, freeEnd | free-final.wav — Buzzer sportif |
 
-Choix personnalisés et off conservés. L’aperçu de fin de période passe le même contexte periodEnd que l’événement réel. Aucun changement des conditions, priorités, nombre d’appels, volume ou coexistence mixWithOthers. next n’a pas de son propre ; la musique n’est pas modifiée.
-
-E1 reste embarqué sans événement connecté : aucun son de confirmation ajouté.
+Les clés historiques de préférence, le volume, les choix personnalisés et la désactivation restent inchangés. Le contexte de fin de période/étape résout le choix historique `gong` vers le Buzzer (et non vers le chime, réservé aux équipes par défaut). Les aperçus utilisent ce même contexte. Aucun nouveau déclencheur, aucune modification du moteur de jeu, du chrono, de la vibration ou de la coexistence musicale. Les notifications système à l'écran verrouillé utilisent toujours le mécanisme OS existant et non ces WAV embarqués.

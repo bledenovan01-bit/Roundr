@@ -23,12 +23,9 @@ import {
   rotationCards,
   visibleMatchPage,
 } from "../src/features/match-presentation";
-import {
-  announcementScope,
-  emptyAnnouncements,
-  matchAnnouncements,
-  reduceAnnouncements,
-} from "../src/features/match-announcements";
+import { matchAnnouncements } from "../src/features/match-announcements";
+import { sessionEvents } from "../src/domain/session-events";
+import { prepLeadMs } from "../src/domain/preparation";
 const builtin = (
   process as unknown as { getBuiltinModule: (id: string) => any }
 ).getBuiltinModule;
@@ -269,7 +266,8 @@ console.log(
 
 let a = createMara(5);
 const announcements = matchAnnouncements(a);
-assert.equal(announcements.find((e) => e.key === "warm")!.at, 240);
+const lead = prepLeadMs(a.live!.periodMs[0] / 60000) / 1000;
+assert.equal(announcements.find((e) => e.key === "warm")!.at, lead);
 assert.equal(
   matchAnnouncements(createMara(3)).find((e) => e.key === "warm")!.message,
   "Panthères, échauffez-vous !",
@@ -282,24 +280,13 @@ assert(
   }).length,
 );
 assert(!matchAnnouncements(a, false).some((e) => e.tone === "warmup"));
-let q = emptyAnnouncements(announcementScope(a));
-q = reduceAnnouncements(q, a, t0 + 240000);
-assert.equal(q.current!.key, "warm");
-assert.equal(reduceAnnouncements(q, a, t0 + 240100), q);
-q = reduceAnnouncements(q, a, t0 + 244500);
-assert.equal(q.current, null);
-q = reduceAnnouncements(q, a, t0 + 420000);
-assert.equal(q.current!.key, "prep");
-assert.equal(q.queue[0].key, "t60");
-q = reduceAnnouncements(q, a, t0 + 424500);
-assert.equal(q.current!.key, "t60");
-const stale = reduceAnnouncements(
-  emptyAnnouncements(announcementScope(a)),
-  a,
-  t0 + 450000,
-);
-assert(!stale.queue.some((e) => e.key === "warm"));
-assert.notEqual(stale.current?.key, "warm");
+const warmAt = t0 + a.live!.periodMs[0] - lead * 1000;
+const warmed = S.advance(a, warmAt);
+assert(sessionEvents(a, warmed).some(cue => cue.kind === "warmup"));
+assert.equal(sessionEvents(warmed, S.advance(warmed, warmAt + 100)).length, 0);
+const lastMinute = S.advance(warmed, t0 + 420000);
+assert.deepEqual(sessionEvents(warmed, lastMinute).map(cue => cue.kind), ["minute", "warmup"]);
+assert(!sessionEvents(a, S.advance(a, t0 + 450000)).some(cue => cue.kind === "warmup"));
 assert.equal(visibleMatchPage(2, matchPages(a)), 2);
 console.log(
   "✓ Reference announcement thresholds, certain entering teams, priorities, 4.5 s expiry, replay grace and settings never move the carousel",

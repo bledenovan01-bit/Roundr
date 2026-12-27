@@ -1,3 +1,4 @@
+import { canEditReadyMatch } from "@/src/features/ready-presentation";
 import { useAppearance } from "@/src/hooks/use-appearance";
 import { useUnsavedChanges } from "@/src/hooks/use-unsaved-changes";
 import { getPreferences } from "@/src/store/preferences";
@@ -47,7 +48,7 @@ function ConfigScreen() {
 
   const replayFrom = params.replay ? getStoreState().lastSummary : null;
 
-  const editing = params.edit && activeSession?.id === params.edit && activeSession.mode === params.mode && activeSession.live?.stage === "ready" ? activeSession : null;
+  const editing = params.edit && activeSession?.id === params.edit && activeSession.mode === params.mode && canEditReadyMatch(activeSession) ? activeSession : null;
   const [config, setConfig] = useState<AnyConfig>(() => {
     if (editing) return editing.config;
     if (replayFrom && replayFrom.mode === params.mode && (replayFrom.config.mode === "cup" || replayFrom.config.mode === "survie")) return normalizeTournament({ ...replayFrom.config, tournamentPolicy: "lovable", ...(replayFrom.config.mode === "cup" ? {bestNext: replayFrom.config.bestNext ?? true} : {soundControl:"session"}) });
@@ -84,6 +85,10 @@ function ConfigScreen() {
   const launch = () => {
     setAttempted(true);
     if (errors.length) return;
+    if (params.edit && (!editing || !getStoreState().session || getStoreState().session?.id !== editing.id || !canEditReadyMatch(getStoreState().session!))) {
+      Alert.alert("Match déjà démarré", "Les réglages ne peuvent plus être modifiés.");
+      return;
+    }
     const go = () => leave(() => {
       const now = Date.now();
       const session = config.mode === "cup" || config.mode === "survie" ? createTournamentSession(config, launchTeams, now) : createSession(config, launchTeams, now);

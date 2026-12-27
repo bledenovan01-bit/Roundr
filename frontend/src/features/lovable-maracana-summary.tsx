@@ -32,7 +32,7 @@ export function MaracanaSummary({ session }: { session: Session }) {
       }} />
       <View style={{ flexDirection: "row", gap: 8 }}>
         <View style={{ flex: 1, minWidth: 0 }}><MatchAction testID="result-share" label="Partager le résumé" icon="share" kind="secondary" fontSize={13} compact onPress={() => { void share(); }} /></View>
-        <View style={{ flex: 1, minWidth: 0 }}><MatchAction testID="result-home" label="Retour à l’accueil" icon="home" kind="secondary" danger fontSize={13} compact onPress={home} /></View>
+        <View style={{ flex: 1, minWidth: 0 }}><MatchAction testID="result-home" label="Retour à l’accueil" icon="home" kind="secondary" fontSize={13} compact onPress={home} /></View>
       </View>
       {note ? <Text accessibilityLiveRegion="polite" style={[m.muted, { textAlign: "center" }]}>{note}</Text> : null}
     </View>

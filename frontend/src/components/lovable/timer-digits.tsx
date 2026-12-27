@@ -17,6 +17,6 @@ export function TimerDigits({ main, cents, size, ratio = 0.42, ring = false, tes
     onLayout={e => setWidth(e.nativeEvent.layout.width)}
     style={{ width: "100%", maxWidth: ring ? "82%" : "100%", alignSelf: "center", flexDirection: "row", alignItems: "baseline", justifyContent: "center" }}>
     <Text numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontFamily: f.extrabold, fontSize: fitted, lineHeight: fitted * 1.35, color: c.foreground, letterSpacing: ring ? 0 : -fitted * 0.01, fontVariant: ["tabular-nums"] }}>{main}</Text>
-    <Text testID={centsTestID} numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontFamily: f.extrabold, fontSize: fitted * ratio, lineHeight: fitted * ratio * 1.35, color: c.muted, marginLeft: 1, fontVariant: ["tabular-nums"] }}>{cents}</Text>
+    {cents ? <Text testID={centsTestID} numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontFamily: f.extrabold, fontSize: fitted * ratio, lineHeight: fitted * ratio * 1.35, color: c.muted, marginLeft: 1, fontVariant: ["tabular-nums"] }}>{cents}</Text> : null}
   </View>;
 }

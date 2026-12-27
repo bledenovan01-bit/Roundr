@@ -38,6 +38,7 @@ import {
   snapshotCompetition,
 } from "@/src/store/competition-history";
 import { LovableMatchScreen, NextLaunch } from "./lovable-match";
+import { LiveNoticeBanner } from "@/src/components/live-notice-banner";
 import { sessionShareText } from "./share-summary";
 import { shareText } from "./share";
 import { HistoryScreenFrame, h } from "@/src/components/lovable/history-ui";
@@ -79,6 +80,7 @@ export function LovableTournamentFlow({
   initialHub?: boolean;
 }) {
   const session = useStore((s) => s.session),
+    notice = useStore((s) => s.notice),
     last = useStore((s) => s.lastSummary),
     error = useStore((s) => s.saveError),
     router = useRouter();
@@ -251,7 +253,7 @@ export function LovableTournamentFlow({
     return (
       <LovableMatchScreen
         tournament={{
-          title: s.mode === "cup" ? "CUP" : "SURVIE",
+          title: s.mode === "cup" ? "Cup" : "Survie",
           subtitle: [fixtureLabel(s, match), groupNo, phase]
             .filter(Boolean)
             .join(" · "),
@@ -276,7 +278,7 @@ export function LovableTournamentFlow({
               );
             if (live.tiebreakStep === "choice")
               return (
-                <MatchSheet label="Égalité">
+                  <MatchSheet label="Égalité" topNotice={<LiveNoticeBanner notice={notice} variant="lovable" />}>
                   <Text style={[h.eyebrow, { textAlign: "center" }]}>
                     {fixtureLabel(s, match).toUpperCase()} · ÉGALITÉ
                   </Text>
@@ -324,7 +326,7 @@ export function LovableTournamentFlow({
               ? s.teams.find((t) => t.id === match.winnerId)
               : null;
             return (
-              <MatchSheet label="Fin du match">
+              <MatchSheet label="Fin du match" topNotice={<LiveNoticeBanner notice={notice} variant="lovable" />}>
                 <NextLaunch session={s} locked={locked} />
                 <Text style={[h.eyebrow, { textAlign: "center" }]}>
                   {fixtureLabel(s, match).toUpperCase()} · TERMINÉ
@@ -617,11 +619,15 @@ function TournamentShootout({
         }}
         label="Tirs au but réussis par"
       />
-      {value[0] === value[1] ? (
-        <Text style={h.hint}>
-          Les tirs au but doivent désigner un vainqueur.
-        </Text>
-      ) : null}
+      {/* Always laid out (hidden when not tied) so the counters never shift under the finger. */}
+      <Text
+        style={[h.hint, value[0] !== value[1] && { opacity: 0 }]}
+        aria-hidden={value[0] !== value[1]}
+        accessibilityElementsHidden={value[0] !== value[1]}
+        importantForAccessibility={value[0] !== value[1] ? "no-hide-descendants" : "auto"}
+      >
+        Les tirs au but doivent désigner un vainqueur.
+      </Text>
       {locked ? (
         <MatchAction
           label="Déverrouiller les commandes"
@@ -768,7 +774,7 @@ function TournamentDecision({
                 >
                   {t.name}
                 </Text>
-                <Text style={[h.hint, { fontSize: 11, lineHeight: 16.5 }]}>
+                <Text style={[h.hint, { fontSize: 12, lineHeight: 17 }]}>
                   {row.points} pts · {row.gd > 0 ? "+" : ""}
                   {row.gd} · {row.gf} buts · {row.wins} V
                 </Text>
@@ -924,32 +930,42 @@ export function TournamentSummary({ session: s }: { session: Session }) {
         void finish();
       }}
       footer={
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: 8 }}>
+          {/* Same action bar as the match and Maracana summaries. */}
           <MatchAction
             testID="result-replay"
-            label="Rejouer avec les mêmes paramètres"
+            label="Rejouer"
             icon="restart"
             disabled={busy || saving || !!error || nameError}
             onPress={replay}
           />
-          <MatchAction
-            testID="result-share"
-            label="Partager le résumé"
-            icon="share"
-            kind="secondary"
-            onPress={() => {
-              void shareText(sessionShareText(s));
-            }}
-          />
-          <MatchAction
-            label="Terminer et revenir à l'accueil"
-            icon="home"
-            kind="text"
-            disabled={busy || saving}
-            onPress={() => {
-              void finish();
-            }}
-          />
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <MatchAction
+                testID="result-share"
+                label="Partager le résumé"
+                icon="share"
+                kind="secondary"
+                fontSize={13} compact
+                onPress={() => {
+                  void shareText(sessionShareText(s));
+                }}
+              />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <MatchAction
+                testID="result-home"
+                label="Retour à l’accueil"
+                icon="home"
+                kind="secondary"
+                fontSize={13} compact
+                disabled={busy || saving}
+                onPress={() => {
+                  void finish();
+                }}
+              />
+            </View>
+          </View>
         </View>
       }
     >

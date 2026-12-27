@@ -14,10 +14,11 @@ try{if(phase==='audio'){await audioPreviews(browser);return;}if(phase==='functio
  // their accessible heading; SVG/error assertions below stay unchanged.
  await page.goto(base+fixture.route,{timeout:180000});await page.getByRole('heading').first().waitFor({timeout:60000});await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(250);
  if(fixture.name.endsWith('-config')&&!fixture.name.startsWith('free-')){
-  const toggle=page.getByRole('switch',{name:'Personnaliser les équipes',exact:true});
-  if(await toggle.count()&&await toggle.getAttribute('aria-checked')!=='true')await toggle.click();
+  const toggle=page.getByRole('switch',{name:'Les équipes',exact:true});
+  await toggle.waitFor();
+  if(await toggle.getAttribute('aria-checked')!=='true')await toggle.click();
   const color=page.getByRole('button',{name:/Changer la couleur de/}).first();
-  if(await color.count()){await color.click();actions.push('open-team-palette');}
+  await color.waitFor();await color.click();actions.push('open-team-palette');
  }
  if(fixture.name.endsWith('-history')){
   const open=page.getByRole('button',{name:/Consulter|Voir le résumé/}).first();
@@ -56,7 +57,7 @@ async function functional(browser) {
  };
  const stored=(p,free)=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),free?'roundr.free-timer.v1':'roundr.session.v1');
  const visible=async(p,free)=>{
-  const banner=p.getByTestId(free?'free-notice-banner':'live-notice-banner');assert.equal(await banner.count(),1,'Exactly one banner');
+  const banner=p.getByTestId('live-notice-banner');assert.equal(await banner.count(),1,'Exactly one banner');
   const box=await banner.evaluate(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height,opacity:Number(getComputedStyle(e).opacity),pointer:getComputedStyle(e).pointerEvents,text:e.textContent,clippedBy:(()=>{const bad=[];for(let a=e.parentElement;a;a=a.parentElement){const s=getComputedStyle(a),b=a.getBoundingClientRect();if(/auto|scroll|hidden|clip/.test(s.overflowY)&&(r.y<b.y-1||r.bottom>b.bottom+1))bad.push({tag:a.tagName,y:b.y,bottom:b.bottom});}return bad;})()};});
   const dock=await (free?p.getByTestId('free-dock').getByRole('button').first():p.getByTestId('match-end')).boundingBox(),viewport=p.viewportSize();
   assert(box.width>0&&box.height>0&&box.x>=-1&&box.y>=0&&box.right<=viewport.width+1&&box.bottom<=dock.y+1,'Banner must be fully visible above fixed controls: '+JSON.stringify({box,dock}));
@@ -72,19 +73,22 @@ async function functional(browser) {
   for(const target of targets){
    if(process.env.ROUNDR_CASE_FILTER&&!new RegExp(process.env.ROUNDR_CASE_FILTER).test(mode+'-'+target+'-'+viewport.width))continue;
    const {context,page:p,errors,messages,free}=await open(f,viewport,65000);
-   const banner=p.getByTestId(free?'free-notice-banner':'live-notice-banner');
+   const banner=p.getByTestId('live-notice-banner');
    const select=t=>free?p.getByRole('tab',{name:t,exact:true}).click():p.getByTestId('match-view-'+t).click();
    const selected=t=>free?p.getByRole('tab',{name:t,exact:true}).getAttribute('aria-selected'):p.getByTestId('match-view-'+t).getAttribute('aria-current');
    await select(target);await p.clock.runFor(400);assert.equal(await selected(target),'true');
    const state=await stored(p,free),duration=free?state.config.durationMs:state.live.periodMs[state.live.periodIndex],start=free?state.stepStartedAt:state.live.chrono.runningSince;
    const threshold=start+duration-60000;
    await p.clock.fastForward(threshold-await p.evaluate(()=>Date.now())-500);assert.equal(await banner.count(),0,'No early alert');
-   await p.clock.runFor(900);const minute=await visible(p,free);assert.equal(await selected(target),'true','Alert must not select another view');
+   await p.clock.runFor(900);const minute=await visible(p,free);assert.match(minute.text,/1 minute/);assert.equal(await selected(target),'true','Alert must not select another view');
    const other=targets[(targets.indexOf(target)+1)%targets.length];await select(other);await p.clock.runFor(400);const switched=await visible(p,free);assert.equal(switched.text,minute.text,'Changing view must retain the same alert');
    await select(target);await p.clock.runFor(400);
    if(viewport.width===390&&target===targets[0]){await p.setViewportSize({width:600,height:390});await p.clock.runFor(400);await visible(p,free);await p.setViewportSize(viewport);await p.clock.runFor(400);await visible(p,free);assert.equal(await selected(target),'true','Rotation retains carousel selection');}
    if(viewport.width===390)await p.screenshot({path:path.join(out,`${mode}-${target}-60s.png`)});
-   await p.clock.fastForward(4700);await p.clock.runFor(300);if(mode==='maracana'){await p.clock.fastForward(4700);await p.clock.runFor(300);}assert.equal(await banner.count(),0,'Alert expires even when no carousel change occurs');
+   await p.clock.fastForward(4700);await p.clock.runFor(300);
+   // Tournament fixtures have a certain next match: queue its team call after the minute alert.
+   if(['maracana','cup','survie'].includes(mode)){const prep=await visible(p,free);assert.match(prep.text,/pr\u00e9parez-vous/,'The team call follows the minute alert');assert.equal(await selected(target),'true','Team call must not change view');await p.clock.fastForward(4700);await p.clock.runFor(300);}
+   assert.equal(await banner.count(),0,'Alerts expire even when no carousel change occurs');
    await p.clock.fastForward(start+duration-30000-await p.evaluate(()=>Date.now())-500);assert.equal(await banner.count(),0);
    await p.clock.runFor(900);const thirty=await visible(p,free);assert.match(thirty.text,/30/);assert.equal(await selected(target),'true');
    if(viewport.width===844&&['digital','Circulaire','music'].includes(target))await p.screenshot({path:path.join(out,`${mode}-${target}-landscape-30s.png`)});
@@ -103,12 +107,12 @@ async function functional(browser) {
   await p.clock.fastForward(length-63000);await p.clock.runFor(2500);await visible(p,free);
   const pause=()=>free?p.getByRole('button',{name:'Pause',exact:true}).click():p.getByTestId('match-pause').click();
   await pause();await p.clock.runFor(100);state=await stored(p,free);assert(free?!state.running:state.live.chrono.runningSince===null);
-  const paused=free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs;await p.clock.fastForward(5000);await p.clock.runFor(300);if(mode==='maracana'){await p.clock.fastForward(5000);await p.clock.runFor(300);}assert.equal(await p.getByTestId(free?'free-notice-banner':'live-notice-banner').count(),0,'Alert expires while paused');state=await stored(p,free);assert.equal(free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs,paused);
+  const paused=free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs;await p.clock.fastForward(5000);await p.clock.runFor(300);if(['maracana','cup','survie'].includes(mode)){const prep=await visible(p,free);assert.match(prep.text,/pr\u00e9parez-vous/,'The queued team call remains visible while paused');await p.clock.fastForward(5000);await p.clock.runFor(300);}assert.equal(await p.getByTestId('live-notice-banner').count(),0,'Alerts expire while paused');state=await stored(p,free);assert.equal(free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs,paused);
   if(!free){await p.getByTestId('match-goal-0').click();await p.clock.runFor(100);assert.equal((await stored(p,free)).live.score[0],1);}
   const saved=await stored(p,free);await p.reload();await p.getByTestId(free?'free-run-screen':'match-screen').waitFor();await p.clock.runFor(300);
   state=await stored(p,free);assert.equal(free?state.stepAccumulatedMs:state.live.chrono.accumulatedMs,paused);if(!free)assert.deepEqual(state.live.score,saved.live.score);
   await p.getByRole('button',{name:'Reprendre',exact:true}).click();await p.clock.runFor(1000);state=await stored(p,free);assert(free?state.running:state.live.chrono.runningSince!==null);
-  if(free){await p.getByRole('button',{name:'Fin',exact:true}).click();await p.clock.runFor(300);await p.getByRole('button',{name:'Terminer la session',exact:true}).click();await p.clock.runFor(500);assert.equal(new URL(p.url()).pathname,'/');}
+  if(free){await p.getByTestId('free-end').click();await p.clock.runFor(300);const sheet=p.getByTestId('match-sheet');await sheet.getByRole('button',{name:'Terminer la session',exact:true}).click();await p.clock.runFor(500);assert.equal(new URL(p.url()).pathname,'/');}
   else {await p.getByTestId('match-end').click();await p.clock.runFor(300);assert.notEqual((await stored(p,free)).live.stage,'period');}
   checkpoint(mode+'-controls-and-reload',{kind:'lifecycle',start:true,pause:true,pausedTimeStable:true,resume:true,score:!free,reloadPreservesState:true,end:true},errors,messages);await context.close();
  }
@@ -121,6 +125,8 @@ async function audioPreviews(browser) {
  const crypto=require('node:crypto');
  const manifest=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../../frontend/assets/sounds/official-manifest.json'),'utf8'));
  const hashes=Object.fromEntries(manifest.outputs.map(o=>[o.file,o.sha256]));
+ // Three short end whistles approved for the final V0 recipe.
+ hashes['match-final.wav']='b2e3fb94573a428c0a338b0ac6fc067e6374ad1e0a1f332c9026d0aafc671949';
  const preferences=['startSound','goalSound','minuteSound','periodSound','endSound','warmupSound'];
  const report=[];
  for(const choice of ['whistle','final','alert','prep','gong','off']){
@@ -146,7 +152,7 @@ async function audioPreviews(browser) {
    await button.click();
    await page.waitForFunction(n=>window.__audioPreviews.length>n,count);
    const call=await page.evaluate(n=>window.__audioPreviews[n],count++);
-   const expected=(key==='periodSound'&&choice==='gong'?'prep':choice)+'.wav';
+   const expected=(key==='endSound'&&['whistle','final'].includes(choice)?'match-final':key==='periodSound'&&choice==='gong'?'final':choice)+'.wav';
    const response=await page.request.get(call.src);assert(response.ok());
    assert.equal(crypto.createHash('sha256').update(await response.body()).digest('hex'),hashes[expected],key+' selected '+choice);
    assert.equal(call.volume,.8);

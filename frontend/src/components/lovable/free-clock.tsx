@@ -14,6 +14,7 @@ import { useSwipeCarousel } from "@/src/hooks/use-swipe-carousel";
 import { lovable as c, lovableFont as f } from "@/src/visual/lovable";
 import type { FreeTimerDisplay } from "@/src/domain/free-timer";
 import { TimerDigits } from "./timer-digits";
+import { showClockCents } from "@/src/features/ready-presentation";
 import { freeFaceLayout } from "@/src/features/chrono-layout";
 
 type Readout = ReturnType<typeof freeReadout>;
@@ -26,7 +27,7 @@ export function FreeDigits({
   size: number;
   ring?: boolean;
 }) {
-  return <TimerDigits main={r.main} cents={r.cents} size={size} ratio={ring ? 0.42 : 0.5} ring={ring} testID={ring ? "free-digits-circular" : "free-digits"} />;
+  return <TimerDigits main={r.main} cents={showClockCents(r.state.config.kind) ? r.cents : ""} size={size} ratio={ring ? 0.42 : 0.5} ring={ring} testID={ring ? "free-digits-circular" : "free-digits"} />;
 }
 
 export function FreeClock({
@@ -52,8 +53,8 @@ export function FreeClock({
     });
   const eye = {
     fontFamily: f.extrabold,
-    fontSize: 11,
-    lineHeight: 16.5,
+    fontSize: 12,
+    lineHeight: 17,
     letterSpacing: 1.32,
     color: c.muted,
     textAlign: "center" as const,
@@ -66,7 +67,7 @@ export function FreeClock({
           justifyContent: "center",
           alignItems: "center",
           gap: face.gap,
-          paddingTop: 16,
+          paddingTop: land ? 4 : 16,
           paddingHorizontal: 22,
         }}
       >
@@ -111,7 +112,7 @@ export function FreeClock({
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
-          paddingTop: 16,
+          paddingTop: land ? 4 : 16,
           paddingHorizontal: 22,
         }}
       >
@@ -187,7 +188,7 @@ export function FreeClock({
         alignItems: "center",
         justifyContent: "center",
         gap: 6,
-        paddingTop: 16,
+        paddingTop: land ? 4 : 16,
         paddingHorizontal: 22,
       }}
     >
@@ -306,7 +307,7 @@ export function FreeClock({
           </TSpan>
         </SvgText>
       </Svg>
-      <Text style={[eye, { fontSize: 9, lineHeight: 13.5, letterSpacing: 0 }]}>
+      <Text style={[eye, { fontSize: 12, lineHeight: 16, letterSpacing: 0 }]}>
         {r.label}
       </Text>
     </View>

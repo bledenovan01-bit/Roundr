@@ -1,17 +1,11 @@
 // Presentation only: how much room the clock takes on a given screen.
 // Never reads or changes time, score, session or storage.
 //
-// The Lovable sizes are the minimum. In portrait, when the screen leaves
-// unused height under the clock card, the card grows into it (up to a limit)
-// and the readout grows with it. Landscape and two-column layouts keep the
-// reference sizes unchanged.
-
-/** Fixed room at the top of every match page for the screen-level notice. */
-export const MATCH_NOTICE_INSET = 40;
-/** Notice inset + dots (24) + bottom padding (12) + borders (2). */
-export const MATCH_CAROUSEL_CHROME = MATCH_NOTICE_INSET + 38;
-/** Tabs (46) + dots (24) + status line (21) + bottom padding (12) + borders (2). */
-export const FREE_CAROUSEL_CHROME = 105;
+// The toolbar owns its own row, independent of the notice above the carousel.
+export const CLOCK_TOOLBAR_HEIGHT = 44;
+export const MATCH_CAROUSEL_CHROME = CLOCK_TOOLBAR_HEIGHT + 38;
+// +8: gap between the view selector and the fullscreen button (portrait).
+export const FREE_CAROUSEL_CHROME = CLOCK_TOOLBAR_HEIGHT + 113;
 /** Above this text size the card keeps its reference height (labels may wrap). */
 export const CLOCK_FILL_MAX_FONT_SCALE = 1.15;
 
@@ -26,7 +20,15 @@ const growth = (fill: number | undefined, base: number, max: number) =>
   fill === undefined || !Number.isFinite(fill) ? 0 : clamp(Math.floor(fill - base), 0, max);
 /** A dial grows with the card but never wider than its page. */
 const dial = (base: number, grow: number, pageWidth: number) =>
-  pageWidth > 0 ? Math.max(base, Math.min(base + grow, pageWidth - PAGE_PADDING)) : base;
+  pageWidth > 0 ? Math.max(1, Math.min(base + grow, pageWidth - PAGE_PADDING)) : base;
+
+/** Conservative width for the Manrope tabular figures, plus the small suffix. */
+export function giantPortraitSize(time: string, availableWidth: number, maxSize: number) {
+  const suffix = /\.\d{2}$/.exec(time)?.[0] ?? "";
+  const base = suffix ? time.slice(0, -suffix.length) : time;
+  const em = (value: string) => [...value].reduce((total, ch) => total + (ch === ":" || ch === "." ? .36 : .73), 0);
+  return Math.max(1, Math.min(maxSize, Math.floor((availableWidth - 8) / Math.max(1, em(base) + .5 * em(suffix)))));
+}
 
 export function matchClockLayout({
   landscape,
@@ -40,10 +42,10 @@ export function matchClockLayout({
   fill?: number;
   pageWidth?: number;
 }) {
-  const baseSlide = landscape ? 170 : screenHeight < 620 ? 164 : screenHeight < 720 ? 196 : 232;
-  const baseDial = landscape ? 126 : screenHeight < 620 ? 122 : screenHeight < 720 ? 146 : 174;
-  const baseDigits = landscape ? 34 : screenHeight < 720 ? 38 : 44;
-  const baseRingDigits = landscape ? 26 : screenHeight < 620 ? 25 : screenHeight < 720 ? 30 : 36;
+  const baseSlide = landscape ? Math.max(164, Math.min(196, screenHeight - 190)) : screenHeight < 620 ? 180 : screenHeight < 720 ? 212 : 252;
+  const baseDial = landscape ? Math.min(180, baseSlide - 24) : screenHeight < 620 ? 142 : screenHeight < 720 ? 166 : 194;
+  const baseDigits = landscape ? 64 : screenHeight < 720 ? 48 : 58;
+  const baseRingDigits = landscape ? 46 : screenHeight < 620 ? 36 : screenHeight < 720 ? 43 : 50;
   const grow = landscape ? 0 : growth(fill, baseSlide + MATCH_CAROUSEL_CHROME, MATCH_MAX_GROWTH);
   const dialSize = dial(baseDial, grow, pageWidth);
   const scale = dialSize / baseDial;
@@ -52,7 +54,7 @@ export function matchClockLayout({
     grow,
     slideHeight: baseSlide + grow,
     dialSize,
-    digitsSize: Math.round(Math.min(68, baseDigits + grow * 0.18)),
+    digitsSize: Math.round(Math.min(80, baseDigits + grow * 0.18)),
     ringDigitsSize: Math.round(baseRingDigits * scale),
     ringLabelScale: Math.min(1.3, scale),
     gap: Math.round((landscape || screenHeight < 620 ? 8 : 14) + grow * 0.06),
@@ -68,7 +70,7 @@ export function freeClockLayout({
   screenHeight: number;
   fill?: number;
 }) {
-  const baseClock = landscape ? 128 : screenHeight <= 720 ? 196 : 220;
+  const baseClock = landscape ? Math.max(164, Math.min(196, screenHeight - 190)) : screenHeight <= 720 ? 212 : 252;
   const grow = landscape ? 0 : growth(fill, baseClock + FREE_CAROUSEL_CHROME, FREE_MAX_GROWTH);
   return { baseClock, grow, clockHeight: baseClock + grow };
 }
@@ -89,16 +91,16 @@ export function freeFaceLayout({
 }) {
   const short = !landscape && screenHeight <= 720;
   const g = landscape ? 0 : Math.max(0, grow);
-  const baseDigits = landscape ? 40 : screenWidth <= 340 ? 42 : 48;
-  const baseCircular = landscape ? 104 : screenHeight < 620 ? 122 : short ? 146 : 174;
-  const baseAnalog = landscape ? 120 : short ? 160 : screenWidth <= 340 ? 164 : 186;
+  const baseDigits = landscape ? 62 : screenWidth <= 340 ? 48 : 58;
+  const baseCircular = landscape ? Math.min(174, Math.max(136, screenHeight - 218)) : screenHeight < 620 ? 142 : short ? 166 : 194;
+  const baseAnalog = landscape ? Math.min(160, Math.max(130, screenHeight - 230)) : short ? 170 : screenWidth <= 340 ? 174 : 196;
   const circular = dial(baseCircular, g, pageWidth);
   const circularScale = circular / baseCircular;
   return {
-    digitsSize: Math.round(Math.min(76, baseDigits + g * 0.16)),
+    digitsSize: Math.round(Math.min(80, baseDigits + g * 0.16)),
     gap: Math.round(16 + g * 0.06),
     circularSize: circular,
-    circularDigitsSize: Math.round((landscape ? 24 : 36) * circularScale),
+    circularDigitsSize: Math.round((landscape ? 44 : 48) * circularScale),
     circularLabelScale: Math.min(1.3, circularScale),
     analogSize: dial(baseAnalog, g, pageWidth),
   };

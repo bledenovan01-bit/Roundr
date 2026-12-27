@@ -22,6 +22,7 @@ import { LovableIcon } from "./icon";
 import {
   lovable as c,
   lovableFont as f,
+  typeRoles,
   themed } from "@/src/visual/lovable";
 import {
   matchPages,
@@ -31,7 +32,7 @@ import {
 } from "@/src/features/match-presentation";
 
 import { TimerDigits } from "./timer-digits";
-import { MATCH_NOTICE_INSET, matchClockLayout } from "@/src/features/chrono-layout";
+import { CLOCK_TOOLBAR_HEIGHT, matchClockLayout } from "@/src/features/chrono-layout";
 
 /** Shared press feedback for live controls: quick, visual only. */
 export const pressedControl = { transform: [{ scale: 0.97 }], opacity: 0.85 } as const;
@@ -295,9 +296,9 @@ export function MatchAction({
       {icon ? <MatchIcon name={icon} size={16} color={color} /> : null}
       <Text
         style={{
-          fontFamily: kind === "primary" ? f.extrabold : "ManropeRefined-Bold",
+          ...(kind === "primary" ? typeRoles.primaryAction : typeRoles.secondaryAction),
           fontSize: size,
-          lineHeight: (size * 10) / 7,
+          lineHeight: fontSize == null ? (kind === "primary" ? typeRoles.primaryAction.lineHeight : typeRoles.secondaryAction.lineHeight) : Math.ceil(size * 1.4),
           color,
           textAlign: "center",
           flexShrink: 1,
@@ -317,6 +318,7 @@ export function MatchScoreboard({
   onGoal,
   onCorrect,
   compact = false,
+  beforeKickoff = false,
   goalTarget = null,
   gridSecondRow,
   compactSize = 36,
@@ -329,8 +331,9 @@ export function MatchScoreboard({
   canScore: boolean;
   locked: boolean;
   onGoal: (side: 0 | 1, delta: 1 | -1) => void;
-  onCorrect: () => void;
+  onCorrect?: () => void;
   compact?: boolean;
+  beforeKickoff?: boolean;
   goalTarget?: number | null;
   gridSecondRow?: number;
   compactSize?: number;
@@ -387,16 +390,16 @@ export function MatchScoreboard({
               <Jersey color={team?.color ?? c.muted} size={20} />
               <Text numberOfLines={width <= 360 ? 2 : 1} accessibilityLabel={team?.name} style={[m.teamName, { flexShrink: 1, minWidth: 0, fontFamily: f.extrabold, fontSize: (team?.name.length ?? 0) > 15 ? 11 : 13, lineHeight: 16 }]}>{team?.name}</Text>
             </View>
-            <Pressable disabled={locked || !scoreOn} accessibilityRole="button"
-              accessibilityLabel={scoreOn ? `${team?.name} : ${score[i]} ; corriger le score` : "Score désactivé"}
-              accessibilityState={{ disabled: locked || !scoreOn }} onPress={onCorrect}
+            {!beforeKickoff ? <Pressable disabled={locked || !scoreOn || !onCorrect} accessibilityRole={onCorrect ? "button" : "text"}
+              accessibilityLabel={scoreOn ? `${team?.name} : ${score[i]}${onCorrect ? " ; corriger le score" : ""}` : "Score désactivé"}
+              accessibilityState={onCorrect ? { disabled: locked || !scoreOn } : undefined} onPress={onCorrect}
               style={{ minHeight: 44, justifyContent: "center", alignItems: "center" }}>
               <Animated.Text testID={`match-team-score-${i}`} accessibilityLiveRegion="polite"
                 style={[m.big, { fontSize: landscape ? 34 : 38, lineHeight: 46, transform: [{ scale }] }]}>
                 {scoreOn ? score[i] : "—"}
               </Animated.Text>
-            </Pressable>
-            {scoreOn ? <GoalControls team={team} side={i as 0 | 1} score={score[i]} enabled={canScore && !locked} onGoal={onGoal} /> : null}
+            </Pressable> : null}
+            {scoreOn && !beforeKickoff ? <GoalControls team={team} side={i as 0 | 1} score={score[i]} enabled={canScore && !locked} onGoal={onGoal} /> : null}
           </View>
         ))}
       </View>
@@ -516,24 +519,26 @@ export function MatchScoreboard({
   );
 }
 // A goal is corrected in one tap: −1 sits next to +1 for each team.
-function GoalControls({
+export function GoalControls<Side extends number>({
   team,
   side,
   score,
   enabled,
   onGoal,
+  testIdPrefix = "match",
 }: {
   team: Team | null;
-  side: 0 | 1;
+  side: Side;
   score: number;
+  testIdPrefix?: string;
   enabled: boolean;
-  onGoal: (s: 0 | 1, d: 1 | -1) => void;
+  onGoal: (s: Side, d: 1 | -1) => void;
 }) {
   const canRemove = enabled && score > 0;
   return (
     <View style={{ minWidth: 0, flexDirection: "row", gap: 6 }}>
       <Pressable
-        testID={`match-minus-${side}`}
+        testID={`${testIdPrefix}-minus-${side}`}
         accessibilityRole="button"
         accessibilityLabel={`Retirer un but à ${team?.name}`}
         accessibilityState={{ disabled: !canRemove }}
@@ -543,7 +548,7 @@ function GoalControls({
         style={({ pressed }) => [
           {
             height: 46,
-            flex: 1,
+            width: 44,
             minWidth: 44,
             borderRadius: 10,
             borderWidth: 1,
@@ -553,30 +558,32 @@ function GoalControls({
             justifyContent: "center",
             opacity: canRemove ? 1 : 0.35,
           },
-          pressed && { transform: [{ scale: 0.97 }] },
+          pressed && pressedControl,
         ]}
       >
         <Text style={{ fontFamily: f.extrabold, fontSize: 15, lineHeight: 22, color: c.foreground }}>−1</Text>
       </Pressable>
-      <GoalButton team={team} side={side} enabled={enabled} onGoal={onGoal} />
+      <GoalButton team={team} side={side} enabled={enabled} onGoal={onGoal} testIdPrefix={testIdPrefix} />
     </View>
   );
 }
-function GoalButton({
+function GoalButton<Side extends number>({
   team,
   side,
   enabled,
   onGoal,
+  testIdPrefix = "match",
 }: {
   team: Team | null;
-  side: 0 | 1;
+  side: Side;
+  testIdPrefix?: string;
   enabled: boolean;
-  onGoal: (s: 0 | 1, d: 1 | -1) => void;
+  onGoal: (s: Side, d: 1 | -1) => void;
 }) {
   const held = useRef(false);
   return (
     <Pressable
-      testID={`match-goal-${side}`}
+      testID={`${testIdPrefix}-goal-${side}`}
       accessibilityRole="button"
       accessibilityLabel={`But pour ${team?.name} (appui long : annuler)`}
       accessibilityHint="Toucher pour ajouter un but ; appui long pour retirer le dernier but"
@@ -598,22 +605,22 @@ function GoalButton({
         {
           height: 46,
           flex: 1,
-          minWidth: 44,
+          minWidth: 52,
           borderRadius: 10,
           borderWidth: 1,
-          borderColor: c.border,
+          borderColor: c.primary,
           backgroundColor: c.cardRaised,
           alignItems: "center",
           justifyContent: "center",
           opacity: enabled ? 1 : 0.35,
         },
-        pressed && { transform: [{ scale: 0.97 }] },
+        pressed && pressedControl,
       ]}
     >
       <Text
-        style={{ fontFamily: f.extrabold, fontSize: 15, lineHeight: 22, color: c.primary }}
+        style={{ fontFamily: f.extrabold, fontSize: 13, lineHeight: 19, color: c.primary }}
       >
-        +1
+        +1 but
       </Text>
     </Pressable>
   );
@@ -647,11 +654,11 @@ export function MatchCarousel({
   const page = visibleMatchPage(selected, pages);
   const { width: sw, height: sh } = useWindowDimensions(),
     landscape = sw > sh;
-  const layout = matchClockLayout({ landscape, screenHeight: sh, fill, pageWidth: width }),
+  const layout = matchClockLayout({ landscape, screenHeight: sh, fill, pageWidth: width || sw - 42 }),
     slideHeight = layout.slideHeight,
     // Put the status inside the portrait dial, as in the board. Its diameter
     // uses the available card height and leaves safe horizontal margins.
-    dialSize = landscape ? layout.dialSize : Math.min((width || sw - 42) - 28, slideHeight - 20);
+    dialSize = landscape ? Math.min(layout.dialSize, slideHeight - 40) : Math.min((width || sw - 42) - 28, slideHeight - 20);
   const go = (n: number) => {
     if (!locked) onSelect(visibleMatchPage(n, pages));
   };
@@ -675,9 +682,7 @@ export function MatchCarousel({
               ? c.primary
               : projection.tone === "paused"
                 ? c.amber
-                : projection.tone === "ended"
-                  ? c.error
-                  : c.muted,
+                : c.muted, // ended is a normal state: red stays for errors and Fin
         }}
       />
       <Text
@@ -705,9 +710,9 @@ export function MatchCarousel({
       testID="match-carousel"
       accessibilityLabel="Vues du match"
       onLayout={(e) => setWidth(e.nativeEvent.layout.width - 2)}
-      style={[m.carousel, { paddingTop: MATCH_NOTICE_INSET }]}
+      style={m.carousel}
     >
-    {clockPage && !locked ? <Pressable accessibilityRole="button" accessibilityLabel="Afficher le chrono en plein écran" onPress={onGiant} style={{ position: "absolute", top: MATCH_NOTICE_INSET, right: 6, width: 44, height: 44, alignItems: "center", justifyContent: "center", zIndex: 1 }}><MatchIcon name="expand" size={18} color={c.muted} /></Pressable> : null}
+    <View style={{ minHeight: CLOCK_TOOLBAR_HEIGHT, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", justifyContent: "flex-end" }}>{clockPage && !locked ? <FullScreenButton onPress={onGiant} testID="match-giant-open" /> : null}</View>
     <GestureDetector gesture={gesture}>
     <View>
       <View style={{ height: slideHeight, overflow: pages[page] === "tournament" ? "visible" : "hidden", zIndex: pages[page] === "tournament" ? 1 : undefined }}>
@@ -820,7 +825,7 @@ export function MatchCarousel({
                         </Text>
                         <MatchDigits
                           projection={projection}
-                          size={landscape ? layout.ringDigitsSize : dialSize * 0.215}
+                          size={landscape ? layout.ringDigitsSize : dialSize * 0.26}
                           ring
                         />
                         {!landscape ? status(kind) : null}
@@ -904,6 +909,10 @@ export function MatchCarousel({
     </View>
   );
 }
+export function FullScreenButton({ onPress, testID }: { onPress: () => void; testID?: string }) {
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel="Afficher le chrono en plein écran" onPress={onPress} style={({ pressed }) => [{ minHeight: CLOCK_TOOLBAR_HEIGHT, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.cardRaised, gap: 6, flexDirection: "row", alignItems: "center", justifyContent: "center" }, pressed && pressedControl]}><MatchIcon name="expand" size={16} color={c.muted} /><Text style={{ fontFamily: f.extrabold, color: c.foreground, fontSize: 12 }}>Plein écran</Text></Pressable>;
+}
+
 export function MatchDigits({
   projection,
   size,
@@ -913,7 +922,7 @@ export function MatchDigits({
   size: number;
   ring?: boolean;
 }) {
-  return <TimerDigits main={projection.main} cents={projection.cents} size={size} ring={ring} testID={ring ? "match-digits-ring" : "match-digits"} centsTestID={ring ? "match-centiseconds-ring" : "match-centiseconds"} />;
+  return <TimerDigits main={projection.main} cents="" size={size} ring={ring} testID={ring ? "match-digits-ring" : "match-digits"} centsTestID={ring ? "match-centiseconds-ring" : "match-centiseconds"} />;
 }
 
 export function MatchSheet({
@@ -921,11 +930,13 @@ export function MatchSheet({
   onClose,
   children,
   dismissOnBackdrop = false,
+  topNotice,
 }: {
   label: string;
   onClose?: () => void;
   children: ReactNode;
   dismissOnBackdrop?: boolean;
+  topNotice?: ReactNode;
 }) {
   const { width, height } = useWindowDimensions(),
     inset = useSafeAreaInsets(),
@@ -958,6 +969,7 @@ export function MatchSheet({
         }}
       >
         {dismissOnBackdrop ? <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onClose} style={{position:"absolute",inset:0}}/> : null}
+        {topNotice ? <View pointerEvents="none" style={{ width: "100%", maxWidth: landscape ? 520 : undefined, paddingHorizontal: 20, marginBottom: 8, flexShrink: 0 }}>{topNotice}</View> : null}
         <ScrollView
           testID="match-sheet"
           focusable
@@ -970,6 +982,7 @@ export function MatchSheet({
             maxWidth: landscape ? 520 : undefined,
             maxHeight: (height - inset.top) * (landscape ? 0.96 : 0.92),
             flexGrow: 0,
+            flexShrink: 1,
             backgroundColor: c.card,
             borderTopLeftRadius: 26,
             borderTopRightRadius: 26,
@@ -1010,17 +1023,12 @@ export const m = themed(() => (StyleSheet.create({
     justifyContent: "center",
   },
   title: {
-    fontFamily: f.extrabold,
-    fontSize: 22,
-    lineHeight: 33,
-    letterSpacing: 0.88,
+    ...typeRoles.pageTitle,
     color: c.foreground,
     textAlign: "center",
   },
   subtitle: {
-    fontFamily: f.semibold,
-    fontSize: 12,
-    lineHeight: 18,
+    ...typeRoles.caption,
     color: c.muted,
     textAlign: "center",
     marginTop: 2,
@@ -1042,8 +1050,8 @@ export const m = themed(() => (StyleSheet.create({
   },
   hint: {
     fontFamily: f.semibold,
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: 12,
+    lineHeight: 16,
     color: c.muted,
     textAlign: "center",
   },
@@ -1064,7 +1072,7 @@ export const m = themed(() => (StyleSheet.create({
   },
   eyebrow: {
     fontFamily: f.extrabold,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 110 / 7,
     letterSpacing: 1.32,
     color: c.muted,
@@ -1123,9 +1131,7 @@ export const m = themed(() => (StyleSheet.create({
     textAlign: "center",
   },
   bodyText: {
-    fontFamily: f.semibold,
-    fontSize: 14,
-    lineHeight: 21,
+    ...typeRoles.body,
     color: c.foreground,
   },
   row: {
@@ -1135,9 +1141,7 @@ export const m = themed(() => (StyleSheet.create({
     gap: 10,
   },
   muted: {
-    fontFamily: f.semibold,
-    fontSize: 13,
-    lineHeight: 19.5,
+    ...typeRoles.secondary,
     color: c.muted,
   },
   rule: { paddingTop: 10, borderTopWidth: 1, borderColor: c.border },
@@ -1151,8 +1155,8 @@ export const m = themed(() => (StyleSheet.create({
   },
   tableHead: {
     fontFamily: "ManropeRefined-Bold",
-    fontSize: 11,
-    lineHeight: 16.5,
+    fontSize: 12,
+    lineHeight: 17,
     color: c.muted,
     paddingVertical: 6,
     paddingHorizontal: 4,

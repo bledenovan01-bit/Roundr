@@ -24,11 +24,14 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Alert } from "@/src/alert";
+import { canEditReadyFree } from "./ready-presentation";
 import Svg, { Path } from "react-native-svg";
 import {
   ConfigCard,
   ConfigTeams,
+  MoreOptions,
   Stepper,
   Sub,
   Toggle,
@@ -47,7 +50,9 @@ import {
 import {
   lovable as c,
   lovableFont as f,
-  withAlpha } from "@/src/visual/lovable";
+  typeRoles,
+} from "@/src/visual/lovable";
+import { ModeIconTile } from "@/src/components/lovable/mode-icon-tile";
 import { FreeStorageNotice } from "@/src/components/free-storage-notice";
 import {
   buildSteps,
@@ -64,6 +69,7 @@ import {
   type FreeDraft,
 } from "@/src/domain/free-configuration";
 import {
+  getStoreState,
   saveFreePreset,
   deleteFreePreset,
   useStore,
@@ -178,9 +184,7 @@ function Action({
       ) : null}
       <Text
         style={{
-          fontFamily: primary ? f.extrabold : "ManropeRefined-Bold",
-          fontSize: primary ? 16 : 14,
-          lineHeight: primary ? 160 / 7 : 20,
+          ...(primary ? typeRoles.primaryAction : typeRoles.secondaryAction),
           color,
           textAlign: "center",
           flexShrink: 1,
@@ -192,9 +196,7 @@ function Action({
   );
 }
 const hintStyle = () => ({
-  fontFamily: f.regular,
-  fontSize: 12,
-  lineHeight: 18,
+  ...typeRoles.secondary,
   color: c.muted,
 } as const);
 function Seconds({
@@ -414,14 +416,16 @@ export function LovableFreeConfig({
 }) {
   useAppearance();
   const router = useRouter();
+  const { edit: readyEditId } = useLocalSearchParams<{ edit?: string }>();
+  const [readyTimer] = useState(() => { const timer = getStoreState().freeTimer; return canEditReadyFree(timer, readyEditId) ? timer : null; });
   const { width, height } = useWindowDimensions();
   const [d, setDraft] = useState<FreeDraft>(() =>
-    initialKind ? { ...readFreeDraft(), kind: initialKind } : readFreeDraft(),
+    readyTimer ? draftFromConfig(readyTimer.config) : initialKind ? { ...readFreeDraft(), kind: initialKind } : readFreeDraft(),
   );
   const [step, setStep] = useState<"type" | "settings" | "saved">(
-    initialKind ? "settings" : initialSaved ? "saved" : "type",
+    readyTimer || initialKind ? "settings" : initialSaved ? "saved" : "type",
   );
-  const [editing, setEditingState] = useState(readFreeEditing),
+  const [editing, setEditingState] = useState(() => readyEditId ? null : readFreeEditing()),
     [saveOpen, setSaveOpen] = useState(false),
     [nameFocused, setNameFocused] = useState(false),
     [nameTouched, setNameTouched] = useState(false),
@@ -430,7 +434,7 @@ export function LovableFreeConfig({
     [deleting, setDeleting] = useState<FreeTimerPreset | null>(null),
     [busy, setBusy] = useState(false),
     [imported, setImported] = useState<string | null>(null);
-  useSubviewBack(step !== "type" && !saveOpen && !deleting && !busy, () => setStep(step === "settings" && editing ? "saved" : "type"));
+  useSubviewBack(!readyEditId && step !== "type" && !saveOpen && !deleting && !busy, () => setStep(step === "settings" && editing ? "saved" : "type"));
   const deletion = useUndoAction();
   const [viewportHeight, setViewportHeight] = useState(0),
     [measure, setMeasure] = useState({ content: 0, button: 50 });
@@ -450,7 +454,7 @@ export function LovableFreeConfig({
     prefs = usePreferences();
   const set = (p: Partial<FreeDraft>) => {
     const next = { ...d, ...p };
-    rememberFreeDraft(next);
+    if (!readyEditId) rememberFreeDraft(next);
     setDraft(next);
     setNote(null);
   };
@@ -459,11 +463,16 @@ export function LovableFreeConfig({
     setEditingState(e);
   };
   const config = configFromDraft(d),
-    invalid = !validFreeConfig(config),
+    invalid = !validFreeConfig(config) || (!!readyEditId && !canEditReadyFree(active, readyEditId)),
     steps = invalid ? [] : buildSteps(config),
     total = steps.reduce((n, x) => n + (x.durationMs ?? 0), 0) / 1000;
-  const launch = (cfg = config, savedName = editing?.name) =>
-    prepareFreeTimer(cfg, () => router.push("/chrono-libre/run"), savedName);
+  const launch = (cfg = config, savedName = readyTimer?.ui?.name ?? editing?.name) => {
+    if (readyEditId && !canEditReadyFree(getStoreState().freeTimer, readyEditId)) {
+      Alert.alert("Chrono déjà démarré", "Les réglages ne peuvent plus être modifiés.");
+      return;
+    }
+    prepareFreeTimer(cfg, () => { if (readyEditId && router.canGoBack()) router.back(); else router.push("/chrono-libre/run"); }, savedName);
+  };
   const save = async (asNew: boolean) => {
     if (busy || !name.trim() || invalid) return;
     setBusy(true);
@@ -506,17 +515,9 @@ export function LovableFreeConfig({
         onBack={() => router.replace("/")}
         intro={
           <View style={[s.intro, { paddingHorizontal: 2 }]}>
-            <View
-              style={[
-                s.modeIcon,
-                {
-                  backgroundColor: withAlpha(c.custom, 0.16),
-                  borderColor: withAlpha(c.custom, 0.35),
-                },
-              ]}
-            >
+            <ModeIconTile color={c.custom}>
               <FreeIcon name="timer" color={c.custom} size={22} />
-            </View>
+            </ModeIconTile>
             <Text style={s.introText}>
               Choisis ton chrono. Avec ou sans équipes.
             </Text>
@@ -720,6 +721,80 @@ export function LovableFreeConfig({
     );
   const cd = d.cd.h * 3600 + d.cd.m * 60 + d.cd.s;
   const cards: ReactNode[] = [notice];
+  const fits = prefs.teams.length >= 2 && prefs.teams.length <= 8;
+  cards.push(<ConfigCard
+      key="teams"
+      title="Avec équipes"
+      hint={
+        d.teamsOn
+          ? "Noms, couleurs et scores facultatifs"
+          : "Facultatif : sans équipe, seul le chrono s'affiche."
+      }
+      right={
+        <Toggle
+          label="Avec équipes"
+          on={d.teamsOn}
+          set={(v) => set({ teamsOn: v })}
+        />
+      }
+    >
+      {d.teamsOn ? (
+        <>
+          <Sub label="Nombre d'équipes">
+            <Stepper
+              label="le nombre d'équipes"
+              value={d.teamCount}
+              min={2}
+              max={8}
+              unit=""
+              onChange={(n) => set({ teamCount: n })}
+            />
+          </Sub>
+
+          {prefs.teams.length ? (
+            <View style={{ gap: 8 }}>
+              <Action
+                label={`Importer mes ${prefs.teams.length} équipes`}
+                icon="users"
+                disabled={!fits}
+                onPress={() => {
+                  set({
+                    teamCount: prefs.teams.length,
+                    teams: mergeConfigurationTeams(
+                      d.teams,
+                      prefs.teams.map((t) => ({ ...t })),
+                    ),
+                  });
+                  setImported(
+                    prefs.teams.length === d.teamCount
+                      ? "Composition importée : tu peux encore la modifier ci-dessous."
+                      : `Le nombre d'équipes a été ajusté à ${prefs.teams.length}.`,
+                  );
+                }}
+              />
+              {!fits ? (
+                <Text style={hintStyle()}>
+                  Ce mode accepte de 2 à 8 équipes : ta dernière composition
+                  en compte {prefs.teams.length}.
+                </Text>
+              ) : imported ? (
+                <Text style={hintStyle()}>
+                  {prefs.teams.length !== d.teamCount
+                    ? `Le nombre d'équipes a été ajusté à ${prefs.teams.length}.`
+                    : "Composition importée : tu peux encore la modifier ci-dessous."}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+          <ConfigTeams
+            teams={d.teams.slice(0, d.teamCount)}
+            onChange={(ts) =>
+              set({ teams: mergeConfigurationTeams(d.teams, ts) })
+            }
+          />
+        </>
+      ) : null}
+    </ConfigCard>);
   if (d.kind === "stopwatch")
     cards.push(
       <ConfigCard
@@ -756,18 +831,7 @@ export function LovableFreeConfig({
           <Text style={s.error}>La durée doit être supérieure à zéro.</Text>
         ) : null}
       </ConfigCard>,
-      <ConfigCard
-        key="signal"
-        title="Signal de fin"
-        hint="Son et vibration à zéro"
-        right={
-          <Toggle
-            label="Signal de fin"
-            on={d.signal}
-            set={(v) => set({ signal: v })}
-          />
-        }
-      />,
+
     );
   if (d.kind === "interval") {
     if (d.legacyInterval)
@@ -917,97 +981,28 @@ export function LovableFreeConfig({
             ]}
             onChange={(v) => set({ auto: v === "auto" })}
           />
-          <Sub label="Signaux de transition">
-            <Toggle
-              label="Signaux de transition"
-              on={d.signals}
-              set={(v) => set({ signals: v })}
-            />
-          </Sub>
+
         </ConfigCard>,
       );
   }
-  const fits = prefs.teams.length >= 2 && prefs.teams.length <= 8;
-  cards.push(
-    <ConfigCard
-      key="teams"
-      title="Avec équipes"
-      hint={
-        d.teamsOn
-          ? "Noms, couleurs et scores facultatifs"
-          : "Facultatif : sans équipe, seul le chrono s'affiche."
-      }
-      right={
-        <Toggle
-          label="Avec équipes"
-          on={d.teamsOn}
-          set={(v) => set({ teamsOn: v })}
-        />
-      }
-    >
-      {d.teamsOn ? (
-        <>
-          <Sub label="Nombre d'équipes">
-            <Stepper
-              label="le nombre d'équipes"
-              value={d.teamCount}
-              min={2}
-              max={8}
-              unit=""
-              onChange={(n) => set({ teamCount: n })}
-            />
-          </Sub>
-          <Sub label="Scores">
-            <Toggle
-              label="Scores"
-              on={d.scoreOn}
-              set={(v) => set({ scoreOn: v })}
-            />
-          </Sub>
-          {prefs.teams.length ? (
-            <View style={{ gap: 8 }}>
-              <Action
-                label={`Importer mes ${prefs.teams.length} équipes`}
-                icon="users"
-                disabled={!fits}
-                onPress={() => {
-                  set({
-                    teamCount: prefs.teams.length,
-                    teams: mergeConfigurationTeams(
-                      d.teams,
-                      prefs.teams.map((t) => ({ ...t })),
-                    ),
-                  });
-                  setImported(
-                    prefs.teams.length === d.teamCount
-                      ? "Composition importée : tu peux encore la modifier ci-dessous."
-                      : `Le nombre d'équipes a été ajusté à ${prefs.teams.length}.`,
-                  );
-                }}
-              />
-              {!fits ? (
-                <Text style={hintStyle()}>
-                  Ce mode accepte de 2 à 8 équipes : ta dernière composition
-                  en compte {prefs.teams.length}.
-                </Text>
-              ) : imported ? (
-                <Text style={hintStyle()}>
-                  {prefs.teams.length !== d.teamCount
-                    ? `Le nombre d'équipes a été ajusté à ${prefs.teams.length}.`
-                    : "Composition importée : tu peux encore la modifier ci-dessous."}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-          <ConfigTeams
-            teams={d.teams.slice(0, d.teamCount)}
-            onChange={(ts) =>
-              set({ teams: mergeConfigurationTeams(d.teams, ts) })
-            }
+  cards.push(<MoreOptions key="more">
+    {d.teamsOn ? <ConfigCard title="Score" hint="Afficher et compter les buts" right={<Toggle label="Scores" on={d.scoreOn} set={scoreOn => set({ scoreOn })} />} /> : null}
+    <ConfigCard title="Sons / effets" hint="Son de départ et alertes" right={<Toggle label="Sons et effets" on={config.sounds} set={nativeSounds => set({ nativeSounds })} />} />
+    {d.kind === "countdown" ? <ConfigCard
+        key="signal"
+        title="Signal de fin"
+        hint="Son et vibration à zéro"
+        right={
+          <Toggle
+            label="Signal de fin"
+            on={d.signal}
+            set={(v) => set({ signal: v })}
           />
-        </>
-      ) : null}
-    </ConfigCard>,
+        }
+      /> : null}
+    {d.kind === "interval" && !d.legacyInterval ? <ConfigCard title="Signaux de transition" right={<Toggle label="Signaux de transition" on={d.signals} set={signals => set({ signals })} />} /> : null}
+  </MoreOptions>);
+  cards.push(
     <Action
       key="save"
       height={saveHeight}
@@ -1121,7 +1116,7 @@ export function LovableFreeConfig({
         subtitle={
           editing ? `Modifier « ${editing.name} »` : "Chrono libre · Réglages"
         }
-        onBack={() => setStep(editing ? "saved" : "type")}
+        onBack={() => readyEditId ? router.back() : setStep(editing ? "saved" : "type")}
         footer={
           <Action
             height={width > height ? 48 : 56}
@@ -1174,26 +1169,13 @@ function Tool({
         pressed && { transform: [{ scale: 0.98 }] },
       ]}
     >
-      <View
-        style={{
-          width: 46,
-          height: 46,
-          borderRadius: 14,
-          borderWidth: 1,
-          borderColor: withAlpha(color, 0.35),
-          backgroundColor: withAlpha(color, 0.16),
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
+      <ModeIconTile color={color}>
         <FreeIcon name={icon} color={color} size={22} />
-      </View>
+      </ModeIconTile>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Text
           style={{
-            fontFamily: f.extrabold,
-            fontSize: 15,
-            lineHeight: 22.5,
+            ...typeRoles.sectionTitle,
             color: c.foreground,
           }}
         >
@@ -1201,9 +1183,7 @@ function Tool({
         </Text>
         <Text
           style={{
-            fontFamily: f.semibold,
-            fontSize: 12,
-            lineHeight: 18,
+            ...typeRoles.secondary,
             color: c.muted,
           }}
         >

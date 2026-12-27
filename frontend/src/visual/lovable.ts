@@ -161,6 +161,20 @@ export const lovableFont = {
   extrabold: "ManropeRefined-ExtraBold",
 } as const;
 
+/** Semantic typography shared by configuration, live, results, history and home.
+ * Dynamic scores/dials and compact screen exceptions retain their own sizing.
+ */
+export const typeRoles = {
+  pageTitle: { fontFamily: lovableFont.extrabold, fontSize: 20, lineHeight: 28, includeFontPadding: false },
+  sectionTitle: { fontFamily: lovableFont.extrabold, fontSize: 16, lineHeight: 22, includeFontPadding: false },
+  body: { fontFamily: lovableFont.regular, fontSize: 14, lineHeight: 20, includeFontPadding: false },
+  secondary: { fontFamily: lovableFont.regular, fontSize: 13, lineHeight: 18, includeFontPadding: false },
+  caption: { fontFamily: lovableFont.semibold, fontSize: 12, lineHeight: 17, includeFontPadding: false },
+  label: { fontFamily: lovableFont.semibold, fontSize: 13, lineHeight: 18, includeFontPadding: false },
+  primaryAction: { fontFamily: lovableFont.extrabold, fontSize: 16, lineHeight: 22, includeFontPadding: false },
+  secondaryAction: { fontFamily: "ManropeRefined-Bold", fontSize: 14, lineHeight: 20, includeFontPadding: false },
+} as const;
+
 export const lovableSpace = { page: 20, gap: 12, card: 14, radius: 18 } as const;
 
 export function withAlpha(hex: string, alpha: number) {

@@ -7,7 +7,7 @@ import Svg, { Path } from "react-native-svg";
 import { LovableBackground } from "./background";
 import { LovableIcon, type LovableIconName } from "./icon";
 import { Mark, configStyles as s } from "./configuration";
-import { lovable as c, lovableFont as f, withAlpha } from "@/src/visual/lovable";
+import { lovable as c, lovableFont as f, typeRoles, withAlpha } from "@/src/visual/lovable";
 // Intrinsic minimum measured on the frozen "Nouveau tirage" button (Manrope 14/700).
 export const REDRAW_MIN_WIDTH = 160.6875;
 
@@ -22,7 +22,7 @@ export function PhaseAction({label,onPress,disabled=false,kind="primary",icon,te
   return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled}} disabled={disabled} testID={testID} onPress={onPress}
     hitSlop={height===36?4:0} style={({pressed})=>[s.action,{minHeight:height??(kind==="primary"?(landscape?48:56):kind==="secondary"?50:44),backgroundColor:kind==="primary"?c.primary:kind==="secondary"?c.cardRaised:"transparent",borderWidth:kind==="secondary"?1:0,opacity:disabled?.4:1,gap:kind==="primary"?10:8},pressed&&s.pressed]}>
     {icon?(icon==="play"?<Mark name="play" size={16} color={color}/>:icon==="shuffle"||icon==="plus"?<PhaseIcon name={icon} color={color}/>:<LovableIcon name={icon} color={color}/>):null}
-    <Text style={{fontFamily:kind==="primary"?f.extrabold:"ManropeRefined-Bold",fontSize:kind==="primary"?16:14,lineHeight:kind==="primary"?160/7:20,color,textAlign:"center",flexShrink:1}}>{label}</Text>
+    <Text style={{...(kind==="primary"?typeRoles.primaryAction:typeRoles.secondaryAction),color,textAlign:"center",flexShrink:1}}>{label}</Text>
   </Pressable>;
 }
 export function PhaseFrame({title,subtitle,onBack,intro,children,footer,right,pair=false,blocked=false,hideBack=false,onContentHeight,onViewportHeight,distributeRows=false}:{title:string;subtitle?:string;onBack:()=>void;intro?:ReactNode;children:ReactNode[];footer?:ReactNode;right?:ReactNode;pair?:boolean;blocked?:boolean;hideBack?:boolean;onContentHeight?:(n:number)=>void;onViewportHeight?:(n:number)=>void;distributeRows?:boolean}) {

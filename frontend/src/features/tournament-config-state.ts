@@ -1,15 +1,15 @@
 import { defaultConfig } from "@/src/domain/defaults";
 import { nextPow2 } from "@/src/domain/bracket";
 import type { CupConfig, SurvieConfig, Team } from "@/src/domain/types";
-import { referenceTeamPalette } from "./lovable-config-state";
+import { defaultTeamColor } from "./lovable-config-state";
 
 export type TournamentConfig = CupConfig | SurvieConfig;
 const names = ["Les Renards", "FC Amigos", "Panthères", "Galactiques", "Tigers", "Squad FC", "Los Amigos", "Dream Team", "Titans", "Faucons", "Requins", "Lions", "Aigles", "Vikings", "Spartiates", "Comètes"];
 export function tournamentTeams(count: number): Team[] {
-  return Array.from({ length: count }, (_, i) => ({ id: "t" + (i + 1), name: names[i] ?? "Équipe " + (i + 1), color: referenceTeamPalette[i % referenceTeamPalette.length] }));
+  return Array.from({ length: count }, (_, i) => ({ id: "t" + (i + 1), name: names[i] ?? "Équipe " + (i + 1), color: defaultTeamColor(i) }));
 }
 export function tournamentDefaults(mode: "cup" | "survie"): TournamentConfig {
-  const base = { ...defaultConfig(mode), tournamentPolicy: "lovable" as const, name: "", launch: "manual" as const, launchDelaySec: 60, drawRule: "shootout" as const };
+  const base = { ...defaultConfig(mode), tournamentPolicy: "lovable" as const, customTeams: true, name: "", launch: "manual" as const, launchDelaySec: 60, drawRule: "shootout" as const, soundControl: "session" as const };
   return mode === "cup" ? { ...base, mode, matchMin: 10, groups: 2, qualifiersPerGroup: 2, doubleRound: false, smallFinal: true, extraMin: 5, groupAdditional: false, bestNext: false } as CupConfig
     : { ...base, mode, matchMin: 8, extraMin: 3, smallFinal: false, soundControl: "session" } as SurvieConfig;
 }

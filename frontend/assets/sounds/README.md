@@ -1,21 +1,19 @@
-# Roundr — identité sonore définitive
+# Roundr — signature sonore sportive, lot 2
 
-Les sept WAV sont copiés octet pour octet depuis les packs d’écoute validés du 27 octobre 2026 : aucun nouveau traitement. Format PCM stéréo, 44,1 kHz, 16 bits.
+Quatre sons validés le 20 décembre 2026, installés à l'octet près ; l'E1 historique reste inchangé et non connecté. WAV PCM stéréo, 44,1 kHz, 16 bits.
 
-| Fichier | Version définitive | Durée |
+| Fichier | Son | Durée |
 |---|---|---:|
-| whistle.wav | A2 équilibré | 0,800 s |
-| final.wav | P2, deux coups courts et un long | 1,737937 s |
-| alert.wav | B1 V2, 1,25–3,65 s du WAV précédent | 2,400 s |
-| gong.wav | C1 équilibré | 0,551723 s |
-| prep.wav | D1-A équilibré | 0,265193 s |
-| free-final.wav | D2 équilibré, deux motifs, 160 ms de silence | 0,690385 s |
-| confirmation.wav | E1 équilibré, sans événement connecté | 0,227687 s |
+| whistle.wav | Buzzer sportif | 2,606644 s |
+| final.wav | Buzzer sportif (identique) | 2,606644 s |
+| alert.wav | Goal Horn prolongé | 2,037823 s |
+| gong.wav | Vibraphone grave, variante C | 1,647302 s |
+| prep.wav | Airplane Cabin Chime, B2 | 2,237256 s |
+| free-final.wav | Buzzer sportif (identique) | 2,606644 s |
+| confirmation.wav | E1 conservé, sans événement | 0,227687 s |
 
-B1 vient exactement de Roundr_B1_Explosion_Comparatif_2026-10-27.zip : B1_V2_1.25-3.65s_2s40.wav. Les six autres viennent de Roundr_Pack_Ecoute_2026-10-27_PR17.zip. Membres exacts, SHA-256 des ZIP et des WAV dans official-manifest.json ; provenance et correspondances dans SOURCES.md.
+`official-manifest.json` identifie le ZIP validé, ses membres, les sources et toutes les empreintes. `SOURCES.md` détaille les correspondances et la provenance. Les préférences, clés enregistrées, volume, options d'arrêt du son et déclenchements restent inchangés.
 
-Les préférences et clés enregistrées, volume, interrupteurs, choix alternatifs et off restent inchangés. Les aperçus utilisent désormais le contexte réel : fin de période avec le choix gong joue Hint ; une autre sélection reste prioritaire. Aucun déclenchement de match, transition ou Chrono libre n’est modifié. E1 reste réservé sans événement.
+Vérifier sans écriture : `python scripts/prepare-official-audio.py <dossier-du-ZIP-Lot-2> --check`. Sans `--check`, les octets approuvés sont vérifiés avant installation ; le fichier de confirmation existant peut être conservé sans son ZIP historique si son empreinte est correcte. Aucun traitement audio n'est effectué. Ne pas relancer l'ancien `generate-sport-sounds.cjs` sur ces ressources.
 
-Vérifier sans écriture : python scripts/prepare-official-audio.py <dossier-des-deux-ZIP> --check. Sans --check, le script vérifie tous les fichiers avant de recopier les octets approuvés ; aucune synthèse, découpe ou conversion. Ne pas lancer l’ancien generate-sport-sounds.cjs sur ces ressources.
-
-npm test contrôle les sept empreintes indépendantes du manifeste, la V2 exacte, les durées, le double Hint exact à 160 ms, les personnalisations et les appels des aperçus.
+`npm test` contrôle les sept empreintes indépendantes du manifeste, l'identité exacte des trois ressources Buzzer, le format PCM, les durées, les crêtes mesurées des nouvelles ressources, les choix personnalisés et les appels réels des aperçus. La recette de volume sur appareil reste à faire.

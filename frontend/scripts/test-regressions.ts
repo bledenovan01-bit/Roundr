@@ -29,10 +29,11 @@ function win(s:Session,now:number) {return S.endManual(S.goal(s,0,1,now),now);}
 }
 {
   const c={...defaultConfig("maracana"),matchMin:7} as AnyConfig;
-  let unknown=make(c,3);
-  unknown=S.advance(unknown,t+4*MIN);
-  assert(!unknown.live?.firedAlerts.includes("prep"));
-  assert(!sessionEvents(make(c,3),unknown).some(e=>e.kind==="warmup"));
+  const unknownBefore=make(c,3);
+  const unknown=S.advance(unknownBefore,t+4*MIN);
+  assert(unknown.live?.firedAlerts.includes("prep"));
+  const solo = sessionEvents(unknownBefore,unknown).find(e=>e.kind==="warmup");
+  assert(solo && !solo.message.includes(" et "), "Only the known waiting team is called");
   let known=make(c,4);
   known=S.pause(known,t+2*MIN);
   assert.equal(S.advance(known,t+20*MIN),known);

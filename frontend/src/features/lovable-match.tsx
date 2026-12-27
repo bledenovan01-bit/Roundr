@@ -11,13 +11,14 @@ import {
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSubviewBack } from "@/src/hooks/use-subview-back";
-import { setPreferences, usePreferences } from "@/src/store/preferences";
+import { usePreferences } from "@/src/store/preferences";
 import { Alert } from "@/src/alert";
 import { elapsedMs } from "@/src/chrono/engine";
 import { useDisplayClock } from "@/src/chrono/use-display-clock";
 import * as S from "@/src/domain/session";
 import type { Session, Team } from "@/src/domain/types";
 import { computeStandings } from "@/src/domain/standings";
+import { fmtDuration } from "@/src/domain/summary";
 import {
   archiveSession,
   dispatchSession,
@@ -44,7 +45,6 @@ import { LovableIcon } from "@/src/components/lovable/icon";
 import { configStyles } from "@/src/components/lovable/configuration";
 import { PhaseFrame } from "@/src/components/lovable/phase2b-ui";
 import { GiantChrono } from "@/src/components/giant-chrono";
-import { MatchAnnouncer } from "@/src/components/lovable/match-announcer";
 import { KeepAwakeControl } from "@/src/components/lovable/keep-awake-control";
 import { MatchBarButton, useMatchBarMetrics } from "@/src/components/lovable/match-bar";
 import { LiveNoticeBanner } from "@/src/components/live-notice-banner";
@@ -70,7 +70,9 @@ import {
   periodName,
   rotationCards,
 } from "./match-presentation";
-import { referenceTeamPalette } from "./lovable-config-state";
+import { ReadySummary } from "@/src/components/lovable/ready-summary";
+import { canEditReadyMatch, matchReadyRows } from "./ready-presentation";
+import { defaultTeamColor } from "./lovable-config-state";
 import { confirmMatchRestart } from "./match-confirmations";
 
 const fmt = (ms: number) => {
@@ -90,7 +92,7 @@ export type TournamentMatchUI = {
 export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatchUI } = {}) {
   const session = useStore((s) => s.session),
     saveError = useStore((s) => s.saveError),
-    storeNow = useStore((s) => s.now);
+    notice = useStore((s) => s.notice);
   const router = useRouter(),
     navigation = useNavigation(),
     inset = useSafeAreaInsets();
@@ -167,6 +169,7 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
     teams = S.liveTeams(session),
     finished = l.stage === "finished",
     between = l.stage === "break" || l.stage === "awaitPeriod";
+  const beforeKickoff = l.stage === "ready";
   const canScore = l.scoreOn && !finished && !between && l.stage !== "ready" && l.stage !== "shootout" && !l.tiebreakStep;
   const upcoming = maracanaUpcoming(session);
   const undoNotice = undoRestart && session === undoRestart.after ? undoRestart : null;
@@ -200,7 +203,7 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
     );
   };
   const correct = () => {
-    if (locked || !l.scoreOn) return;
+    if (locked || !l.scoreOn || beforeKickoff) return;
     if (session.pendingLaunch && !session.pendingLaunch.cancelled)
       dispatchSession(S.pauseNextLaunch);
     if (tournament?.onCorrect) { tournament.onCorrect(); return; }
@@ -262,7 +265,7 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
         onGoal={changeScore}
       />
     );
-  const title = tournament?.title ?? (session.mode === "classique" ? "MATCH CLASSIQUE" : "MARACANA"),
+  const title = tournament?.title ?? (session.mode === "classique" ? "Match classique" : "Maracana"),
     match = S.currentMatch(session);
   const subtitle = tournament ? [tournament.subtitle, projection.status].join(" · ") : [
     session.mode === "maracana" ? match?.label : null,
@@ -296,8 +299,8 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
             <Text
               style={{
                 fontFamily: f.extrabold,
-                fontSize: 11,
-                lineHeight: 16.5,
+                fontSize: 12,
+                lineHeight: 17,
                 color: c.primary,
                 backgroundColor: withAlpha(c.primary, 0.14),
                 borderRadius: 99,
@@ -378,6 +381,7 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
       scoreOn={l.scoreOn}
       canScore={canScore}
       locked={locked}
+      beforeKickoff={beforeKickoff}
       onGoal={changeScore}
       onCorrect={correct}
       goalTarget={l.end.goalTarget}
@@ -398,24 +402,7 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
         onGiant={() => setGiant(true)}
         fill={fillClock ? clockFill : undefined}
       />
-      <View pointerEvents="box-none" testID="match-notice-host" style={{ position: "absolute", top: 8, left: 10, right: 10, zIndex: 2 }}>
-        {/* The restart undo is a one-off notice too, so the bar keeps one row. */}
-        {undoNotice ? (
-          <LiveNoticeBanner
-            variant="lovable"
-            notice={{ message: undoNotice.label, until: undoNotice.until, tone: "warmup" }}
-            action={{
-              label: "Annuler la remise à zéro",
-              onPress: () => {
-                if (Date.now() <= undoNotice.until) dispatchSession(current => current === undoNotice.after ? undoNotice.before : current, { silent: true });
-                setUndoRestart(null);
-              },
-            }}
-          />
-        ) : (
-          <MatchAnnouncer session={session} now={Math.max(now, storeNow)} />
-        )}
-      </View>
+
     </View>
   );
   const begin = () => {
@@ -423,13 +410,24 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
   };
   const primary = l.stage === "ready" || between || l.tiebreakStep === "ready";
   // Before the first kick-off of this match the bar only offers Démarrer.
-  const beforeKickoff = l.stage === "ready";
   const blockedStage = finished || l.stage === "shootout" || l.tiebreakStep === "choice";
   const startLabel = between
     ? "Démarrer la " + periodName(l.periodMs.length, l.stage === "break" ? l.periodIndex + 1 : l.periodIndex).toLowerCase()
     : "Démarrer";
   // The match settings stay editable until a match of the session has been played.
-  const editable = (session.mode === "classique" || session.mode === "maracana") && l.stage === "ready" && !session.matches.some(match => match.status === "finished");
+  const editable = canEditReadyMatch(session);
+  const editSettings = () => {
+    if (!editable || locked) return;
+    const open = () => { setOptions(false); router.push({ pathname: "/config/[mode]", params: { mode: session.mode, edit: session.id } }); };
+    if (tournament) Alert.alert("Modifier les réglages ?", "La compétition sera préparée à nouveau et le tirage pourra changer. Aucun résultat joué ne sera modifié.", [{ text: "Annuler", style: "cancel" }, { text: "Modifier", onPress: open }]);
+    else open();
+  };
+  // A sheet over the match carries its own notice: the bar's host stays empty
+  // meanwhile, so the same notice is never shown twice (once under the veil).
+  const tournamentOverlay = tournament ? tournament.overlay({ locked, onUnlock: () => setLocked(false) }) : null;
+  const maracanaResult = session.mode === "maracana" && finished && !ranking && !correcting && !adding;
+  const sheetNotice = tournamentOverlay != null || maracanaResult;
+  const readySummary = beforeKickoff ? <ReadySummary rows={matchReadyRows(session)} sounds={session.config.mode === "custom" || session.config.soundControl !== "session" || session.config.sounds} locked={locked} onEdit={editable ? editSettings : undefined} /> : null;
   return (
     <View testID="match-screen" style={m.root}>
       <LovableBackground />
@@ -455,10 +453,10 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
           <LovableIcon name="back" size={20} color={c.foreground} />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[m.title, !landscape && width <= 360 && {fontSize: 17, lineHeight: 25.5, letterSpacing: 0.3}]} accessibilityRole="header" numberOfLines={1}>
+          <Text style={[m.title, { textAlign: "center", letterSpacing: 0 }, !landscape && width <= 360 && {fontSize: 17, lineHeight: 25.5, letterSpacing: 0.3}]} accessibilityRole="header" numberOfLines={1}>
             {title}
           </Text>
-          <Text style={[m.subtitle,tournament?{color:session.mode==="cup"?c.cup:c.survie}:null,!landscape && width <= 360 && {fontSize: 11, lineHeight: 15}]} numberOfLines={!landscape && width <= 360 ? 2 : 1}>
+          <Text style={[m.subtitle, { textAlign: "center" },tournament?{color:session.mode==="cup"?c.cup:c.survie}:null,!landscape && width <= 360 && {fontSize: 12, lineHeight: 16}]} numberOfLines={!landscape && width <= 360 ? 2 : 1}>
             {subtitle}
           </Text>
         </View>
@@ -476,6 +474,24 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
           <LovableIcon name="gear" size={20} color={c.foreground} />
         </Pressable>
       </View>
+      <View pointerEvents="box-none" testID="match-notice-host" style={{ marginHorizontal: 20 + Math.max(inset.left, inset.right) }}>
+        {/* The restart undo is a one-off notice too, so the bar keeps one row. */}
+        {sheetNotice ? null : undoNotice && !notice ? (
+          <LiveNoticeBanner
+            variant="lovable"
+            notice={{ message: undoNotice.label, until: undoNotice.until, tone: "warmup" }}
+            action={{
+              label: "Annuler la remise à zéro",
+              onPress: () => {
+                if (Date.now() <= undoNotice.until) dispatchSession(current => current === undoNotice.after ? undoNotice.before : current, { silent: true });
+                setUndoRestart(null);
+              },
+            }}
+          />
+        ) : (
+          <LiveNoticeBanner notice={notice} variant="lovable" />
+        )}
+      </View>
       <ScrollView
         testID="match-body"
         style={{ flex: 1 }}
@@ -489,7 +505,6 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
           gap: landscape ? 10 : 14,
         }}
       >
-        {l.stage === "ready" && preferences.theme === "dark" && new Date(now).getHours() >= 8 && new Date(now).getHours() < 19 ? <MatchAction label="En extérieur ? Choisir le thème clair" kind="text" onPress={() => { void setPreferences({ theme: "light" }); }} /> : null}
         {!keepAwake ? <Text style={m.hint}>Veille autorisée. Écran verrouillé, la fin est signalée par une notification si tu l’as autorisée.</Text> : null}
         {saveError ? (
           <View>
@@ -513,12 +528,14 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
             <View style={{ flex: 1, minWidth: 0 }}>{carousel}</View>
             <View style={{ flex: 1, minWidth: 0, gap: 10 }}>
               {scoreboard}
+              {readySummary}
               {rankingLink}
             </View>
           </View>
         ) : (
           <>
-            {/* Portrait: the clock comes first, above the score. */}
+            {/* Before kick-off, team identities precede the clock. In play, the clock stays first. */}
+            {beforeKickoff ? scoreboard : null}
             {fillClock ? (
               <View
                 testID="match-clock-fill"
@@ -530,7 +547,8 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
             ) : (
               carousel
             )}
-            {scoreboard}
+            {!beforeKickoff ? scoreboard : null}
+            {readySummary}
             {rankingLink}
           </>
         )}
@@ -610,7 +628,7 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
         <MatchSheet label="Options du match" onClose={() => setOptions(false)} dismissOnBackdrop>
           <Text accessibilityRole="header" style={m.title}>Options du match</Text>
           {editable ? (
-            <MatchAction testID="match-options-config" label="Modifier les réglages du match" icon="pencil" kind="secondary" onPress={() => { setOptions(false); router.push({ pathname: "/config/[mode]", params: { mode: session.mode, edit: session.id } }); }} />
+            <MatchAction testID="match-options-config" label="Modifier les réglages du match" icon="pencil" kind="secondary" onPress={editSettings} />
           ) : null}
           <MatchAction testID="match-options-settings" label="Paramètres de l’app" kind="secondary" onPress={() => { setOptions(false); router.push({ pathname: "/settings", params: { from: "match" } }); }} />
           <MatchAction testID="match-options-stop" label="Arrêter la session" icon="stop" kind="text" danger onPress={() => { setOptions(false); setStopping(true); }} />
@@ -626,9 +644,9 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
           <MatchAction label="Annuler" kind="text" onPress={() => setStopping(false)} />
         </MatchSheet>
       ) : null}
-      {tournament ? tournament.overlay({locked,onUnlock:()=>setLocked(false)}) : null}
-      {session.mode === "maracana" && finished && !ranking && !correcting && !adding ? (
-        <MatchSheet label="Fin du match" onClose={home}>
+      {tournamentOverlay}
+      {maracanaResult ? (
+        <MatchSheet label="Fin du match" onClose={home} topNotice={<LiveNoticeBanner notice={notice} variant="lovable" />}>
           {locked ? (
             <MatchAction
               label="Déverrouiller les commandes"
@@ -763,10 +781,8 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
                   {
                     id: nextTeamId(s.teams),
                     name,
-                    color:
-                      referenceTeamPalette[
-                        s.teams.length % referenceTeamPalette.length
-                      ],
+                    // Next default colour by position, as in the configuration.
+                    color: defaultTeamColor(s.teams.length),
                   },
                   t,
                 ),
@@ -783,12 +799,14 @@ export function LovableMatchScreen({ tournament }: { tournament?: TournamentMatc
       ) : null}
       <GiantChrono
         visible={giant}
-        time={projection.time}
+        time={projection.main}
+          progress={projection.progress}
         caption={projection.label}
         status={projection.status}
         scoreLine={l.scoreOn ? l.score.join(" – ") : null}
         paused={!projection.running}
         canPause={S.isPlayStage(l.stage) && !locked}
+        notice={notice}
         onTogglePause={() =>
           dispatchSession(projection.running ? S.pause : S.resume)
         }
@@ -924,8 +942,8 @@ function Rotation({ session }: { session: Session }) {
                   numberOfLines={cols === 1 ? 1 : undefined}
                   style={{
                     fontFamily: f.extrabold,
-                    fontSize: 10,
-                    lineHeight: 15,
+                    fontSize: 12,
+                    lineHeight: 16,
                     letterSpacing: 0.2,
                     color: c.muted,
                     flexShrink: 1,
@@ -953,8 +971,8 @@ function Rotation({ session }: { session: Session }) {
                 <Text
                   style={{
                     fontFamily: f.semibold,
-                    fontSize: 11,
-                    lineHeight: 16.5,
+                    fontSize: 12,
+                    lineHeight: 17,
                     color: c.muted,
                   }}
                 >
@@ -1355,7 +1373,8 @@ function ClassicMatchResult({
         >
           Temps de jeu
         </Text>
-        <Text style={periodValue}>{fmt(match?.playedMs ?? l.playedMs)}</Text>
+        {/* Same total-duration format as the Maracana, Cup and Survie summaries. */}
+        <Text style={periodValue}>{fmtDuration(match?.playedMs ?? l.playedMs)}</Text>
       </View>
       <View>
         {l.periodMs.map((duration, i) => {
@@ -1512,7 +1531,6 @@ function ClassicMatchResult({
                   label="Retour à l’accueil"
                   icon="home"
                   kind="secondary"
-                  danger
                   fontSize={13} compact
                   onPress={onHome}
                 />

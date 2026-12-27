@@ -15,7 +15,7 @@ import { discardSession, getStoreState, replaceFreeTimer, restoreSession, retryS
 import { offerAbandonUndo, restoreAbandoned, useAbandonUndo } from "@/src/store/abandon-undo";
 import { SwipeToDelete } from "@/src/components/lovable/swipe-delete";
 import { ModeHelpSheet, type ModeId } from "@/src/components/lovable/mode-help";
-import { brand, lovable, lovableFont, themed, withAlpha } from "@/src/visual/lovable";
+import { brand, lovable, lovableFont, typeRoles, themed, withAlpha } from "@/src/visual/lovable";
 
 // The five modes, in the order of the merged mockup. Each description says what the mode does.
 const modes = [
@@ -41,10 +41,22 @@ export default function HomeScreen() {
   const [help, setHelp] = useState<ModeId | null>(null);
   useEffect(() => {
     let mounted = true;
-    AsyncStorage.getItem("roundr.welcome.v1").then(value => { if (mounted) setShowWelcome(value !== "seen"); }, () => { if (mounted) setShowWelcome(false); });
+    // The final V0 gets its own one-time welcome; older Expo previews may have
+    // marked v1 as seen. A resumable session still takes precedence.
+    // The store is loaded before the first screen: a session to resume at launch
+    // means the home is what the user sees, so the welcome counts as seen and never
+    // replaces the home later (abandon undo, end of the resumed session).
+    AsyncStorage.getItem("roundr.welcome.v2").then(value => {
+      if (!mounted) return;
+      const { session: saved, freeTimer: savedTimer } = getStoreState();
+      if (value !== "seen" && homeSessionPreviews(saved, savedTimer, Date.now()).length) {
+        AsyncStorage.setItem("roundr.welcome.v2", "seen").catch(() => {});
+        setShowWelcome(false);
+      } else setShowWelcome(value !== "seen");
+    }, () => { if (mounted) setShowWelcome(true); });
     return () => { mounted = false; };
   }, []);
-  const enter = () => { setShowWelcome(false); AsyncStorage.setItem("roundr.welcome.v1", "seen").catch(() => {}); };
+  const enter = () => { setShowWelcome(false); AsyncStorage.setItem("roundr.welcome.v2", "seen").catch(() => {}); };
   if (showWelcome === null && !resumes.length) return <View style={styles.root} />;
   if (showWelcome && !resumes.length) return <LovableIntro onStart={enter} />;
 
@@ -109,7 +121,7 @@ export default function HomeScreen() {
         const card = (onPress: () => void) => (
           <ModeCard key={mode.id} testID={`mode-card-${mode.id}`} title={mode.title}
             description={resume ? resume.action : mode.description}
-            icon={mode.icon} accent={mode.tile} solid style={{ width: cardWidth }}
+            icon={mode.icon} accent={mode.id === "classique" ? lovable.classic : mode.id === "custom" ? lovable.custom : lovable[mode.id]} style={{ width: cardWidth }}
             onHelp={() => setHelp(mode.id)}
             onPress={onPress} />
         );
@@ -138,7 +150,7 @@ export default function HomeScreen() {
 
 function HomeAction({ title, icon, testID, onPress }: { title: string; icon: LovableIconName; testID: string; onPress: () => void }) {
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-    <LovableIcon name={icon} color={lovable.foreground} size={18} /><Text testID={`${testID}-label`} numberOfLines={1} style={styles.actionText}>{title}</Text>
+    <LovableIcon name={icon} color={lovable.foreground} size={18} /><Text testID={`${testID}-label`} numberOfLines={2} style={styles.actionText}>{title}</Text>
   </Pressable>;
 }
 
@@ -153,8 +165,9 @@ const styles = themed(() => StyleSheet.create({
   heading: { width: "100%", paddingTop: 6, paddingBottom: 2 },
   title: { fontFamily: lovableFont.extrabold, fontSize: 26, lineHeight: 30, color: lovable.foreground, includeFontPadding: false },
   actions: { width: "100%", flexDirection: "row", gap: 10, marginTop: 2 },
-  action: { flex: 1, minWidth: 0, minHeight: 50, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, borderWidth: 1, borderColor: lovable.border, backgroundColor: lovable.cardRaised },
-  actionText: { flexShrink: 1, fontFamily: lovableFont.extrabold, fontSize: 14, lineHeight: 20, color: lovable.foreground, includeFontPadding: false },
+  action: { flex: 1, minWidth: 0, minHeight: 50, paddingHorizontal: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 16, borderWidth: 1, borderColor: lovable.border, backgroundColor: lovable.cardRaised },
+  // Two lines rather than an ellipsis on the narrowest phones.
+  actionText: { ...typeRoles.secondaryAction, flexShrink: 1, textAlign: "center", color: lovable.foreground },
   pressed: { transform: [{ scale: 0.97 }] },
   error: { width: "100%", color: lovable.error, fontFamily: lovableFont.semibold },
 }));

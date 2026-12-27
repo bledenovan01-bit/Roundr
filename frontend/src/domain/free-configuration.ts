@@ -6,7 +6,6 @@ import type {
 import {
   lovableConfigTeams,
   mergeConfigurationTeams,
-  referenceTeamPalette,
 } from "./../features/lovable-config-state";
 import type { Team } from "./types";
 
@@ -49,10 +48,8 @@ export function initialFreeDraft(): FreeDraft {
     signals: true,
     teamsOn: false,
     teamCount: 2,
-    teams: lovableConfigTeams("maracana", 8).map((t, i) => ({
-      ...t,
-      color: referenceTeamPalette[i],
-    })),
+    // Same names and default colours as Maracana (Galactiques is violet everywhere).
+    teams: lovableConfigTeams("maracana", 8),
     scoreOn: true,
   };
 }

@@ -19,8 +19,12 @@ async function shot(p, name) {
   await p.evaluate(() => document.fonts.ready);
   await p.screenshot({ path: path.join(out, name + '.png') });
 }
+async function openMatchSettings(p) {
+  await p.getByTestId('match-options').click();
+  await p.getByTestId('match-options-settings').click();
+}
 async function theme(p, name) {
-  await p.getByTestId('match-lock-settings').click();
+  await openMatchSettings(p);
   const chip = button(p, name);
   await chip.click();
   await selected(chip);
@@ -65,7 +69,7 @@ async function geometry(p, landscape) {
       Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
       // A fresh user for the full journeys; isolated fixtures for launch policies.
       if (f && !sessionStorage.getItem('fixture-loaded')) {
-        localStorage.setItem('roundr.welcome.v1', 'seen');
+        localStorage.setItem('roundr.welcome.v2', 'seen');
         localStorage.setItem('roundr.session.v1', JSON.stringify(f));
         sessionStorage.setItem('fixture-loaded', 'yes');
       }
@@ -107,18 +111,18 @@ async function geometry(p, landscape) {
       await p.getByTestId('match-goal-1').click(); await waitText(p, 'match-team-score-1', '1');
       await p.getByTestId('match-view-ring').click(); await selected(p.getByTestId('match-view-ring'));
       await p.getByTestId('match-page-ring').getByRole('button', { name: 'Afficher le temps écoulé' }).click();
-      await p.waitForFunction(() => document.querySelector('[data-testid="match-digits-ring"]')?.getAttribute('aria-label') === '00:18.00');
+      await p.waitForFunction(() => document.querySelector('[data-testid="match-digits-ring"]')?.getAttribute('aria-label') === '00:18');
       // Object identity catches the original keyed Fragment remount, not only persistence.
       await p.evaluate(() => { window.__matchRoot = document.querySelector('[data-testid="match-screen"]'); });
       const before = await live(p);
-      await p.getByTestId('match-lock-settings').click();
+      await openMatchSettings(p);
       await advance(p, 7000);
       await button(p, 'Clair').click(); await selected(button(p, 'Clair'));
       await shot(p, 'parametres-clair');
       await button(p, 'Retour au match').click();
       await selected(p.getByTestId('match-view-ring'));
       assert(await p.evaluate(() => window.__matchRoot === document.querySelector('[data-testid="match-screen"]')), 'screen must stay mounted');
-      await p.waitForFunction(() => document.querySelector('[data-testid="match-digits-ring"]')?.getAttribute('aria-label') === '00:25.00');
+      await p.waitForFunction(() => document.querySelector('[data-testid="match-digits-ring"]')?.getAttribute('aria-label') === '00:25');
       const after = await live(p);
       assert.deepEqual([after.live.score, after.live.stage, after.live.periodIndex, after.live.chrono], [before.live.score, before.live.stage, before.live.periodIndex, before.live.chrono]);
       assert.equal(await p.getByTestId('match-screen').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(243, 246, 241)');
@@ -129,7 +133,7 @@ async function geometry(p, landscape) {
         await theme(p, name);
         await advance(p, 5000);
         await selected(p.getByTestId('match-view-ring'));
-        assert.equal(await p.getByTestId('match-digits-ring').getAttribute('aria-label'), '00:25.00');
+        assert.equal(await p.getByTestId('match-digits-ring').getAttribute('aria-label'), '00:25');
         assert.deepEqual((await live(p)).live, paused.live);
         await button(p, 'Reprendre').waitFor();
         const suffix = name === 'Sombre' ? 'sombre' : 'clair';
@@ -142,12 +146,12 @@ async function geometry(p, landscape) {
         await p.setViewportSize({ width: 390, height: 844 });
       }
       // Lock is real UI state and all commands must remain protected.
-      await p.getByTestId('match-lock-settings').click({ delay: 650 });
-      await p.getByRole('button', { name: 'Déverrouiller les commandes' }).waitFor();
+      await p.getByTestId('match-lock').click();
+      await p.getByRole('switch', { name: 'Déverrouiller les commandes' }).waitFor();
       assert(await p.getByTestId('match-goal-0').isDisabled());
       assert(await p.getByTestId('match-pause').isDisabled());
       await selected(p.getByTestId('match-view-ring'));
-      await p.getByTestId('match-lock-settings').click({ delay: 650 });
+      await p.getByTestId('match-lock').click();
       await button(p, 'Reprendre').click();
       await advance(p, 5000);
       await p.getByTestId('match-end').click();

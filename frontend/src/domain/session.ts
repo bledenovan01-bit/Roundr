@@ -285,7 +285,9 @@ function fireAlerts(session: Session, live: Live, target: number, el: number, no
   const isLastPeriod = live.periodIndex === live.periodMs.length - 1;
   if (isLastPeriod && session.mode !== "classique" && session.mode !== "custom") {
     const next = nextMatchInfo(session);
-    if (next?.certain && live.end.byTime) {
+    // In a Maracana with an undecided winner, the waiting team is still known.
+    // Never announce an unknown opponent, but allow that team to warm up.
+    if ((next?.certain || (session.mode === "maracana" && !!session.maracana?.waiting.length)) && live.end.byTime) {
       if (remaining <= prepLeadMs(target / 60_000)) keys.push("prep");
       if (remaining <= REMINDER_MS) keys.push("prep1");
     }
