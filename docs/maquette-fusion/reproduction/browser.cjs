@@ -111,7 +111,7 @@ async function geometry(p, landscape) {
       await p.getByTestId('match-goal-1').click(); await waitText(p, 'match-team-score-1', '1');
       await p.getByTestId('match-view-ring').click(); await selected(p.getByTestId('match-view-ring'));
       await p.getByTestId('match-page-ring').getByRole('button', { name: 'Afficher le temps écoulé' }).click();
-      await p.waitForFunction(() => document.querySelector('[data-testid="match-digits-ring"]')?.getAttribute('aria-label') === '00:18.00');
+      await p.waitForFunction(() => document.querySelector('[data-testid="match-digits-ring"]')?.getAttribute('aria-label') === '00:18');
       // Object identity catches the original keyed Fragment remount, not only persistence.
       await p.evaluate(() => { window.__matchRoot = document.querySelector('[data-testid="match-screen"]'); });
       const before = await live(p);
@@ -122,7 +122,7 @@ async function geometry(p, landscape) {
       await button(p, 'Retour au match').click();
       await selected(p.getByTestId('match-view-ring'));
       assert(await p.evaluate(() => window.__matchRoot === document.querySelector('[data-testid="match-screen"]')), 'screen must stay mounted');
-      await p.waitForFunction(() => document.querySelector('[data-testid="match-digits-ring"]')?.getAttribute('aria-label') === '00:25.00');
+      await p.waitForFunction(() => document.querySelector('[data-testid="match-digits-ring"]')?.getAttribute('aria-label') === '00:25');
       const after = await live(p);
       assert.deepEqual([after.live.score, after.live.stage, after.live.periodIndex, after.live.chrono], [before.live.score, before.live.stage, before.live.periodIndex, before.live.chrono]);
       assert.equal(await p.getByTestId('match-screen').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(243, 246, 241)');
@@ -133,7 +133,7 @@ async function geometry(p, landscape) {
         await theme(p, name);
         await advance(p, 5000);
         await selected(p.getByTestId('match-view-ring'));
-        assert.equal(await p.getByTestId('match-digits-ring').getAttribute('aria-label'), '00:25.00');
+        assert.equal(await p.getByTestId('match-digits-ring').getAttribute('aria-label'), '00:25');
         assert.deepEqual((await live(p)).live, paused.live);
         await button(p, 'Reprendre').waitFor();
         const suffix = name === 'Sombre' ? 'sombre' : 'clair';
