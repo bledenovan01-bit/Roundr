@@ -34,7 +34,7 @@ async function main() {
         page.on('pageerror', e => errors.push(String(e)));
         const route = mode === 'libre' ? '/chrono-libre/stopwatch' : '/config/' + mode;
         await page.goto((remote || `http://127.0.0.1:${server.address().port}`) + route, { timeout: 180000 });
-        const toggle = page.getByRole('switch', { name: mode === 'libre' ? 'Avec équipes' : 'Personnaliser les équipes', exact: true });
+        const toggle = page.getByRole('switch', { name: mode === 'libre' ? 'Avec équipes' : 'Les équipes', exact: true });
         await toggle.waitFor();
         if (await toggle.getAttribute('aria-checked') !== 'true') await toggle.tap();
         // Eight rows make the free-timer form scrollable even on a tall phone.
@@ -51,7 +51,7 @@ async function main() {
         const movement = await scroll.evaluate(e => { const before = e.scrollTop; e.scrollTop += before > 30 ? -24 : 24; return e.scrollTop - before; });
         assert.notEqual(movement, 0, 'Test must actually scroll'); await pause(page);
         assert.equal(await first.evaluate(e => e === document.activeElement), true, mode + ': scroll must not blur');
-        const card = page.getByTestId(mode === 'libre' ? 'card-Avec équipes' : 'card-Personnaliser les équipes');
+        const card = page.getByTestId(mode === 'libre' ? 'card-Avec équipes' : 'card-Les équipes');
         const cardWidth = await card.evaluate(e => e.getBoundingClientRect().width);
         await page.evaluate(() => {
           // The first PR only simulated visualViewport. Also shrink clientHeight

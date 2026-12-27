@@ -14,10 +14,11 @@ try{if(phase==='audio'){await audioPreviews(browser);return;}if(phase==='functio
  // their accessible heading; SVG/error assertions below stay unchanged.
  await page.goto(base+fixture.route,{timeout:180000});await page.getByRole('heading').first().waitFor({timeout:60000});await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(250);
  if(fixture.name.endsWith('-config')&&!fixture.name.startsWith('free-')){
-  const toggle=page.getByRole('switch',{name:'Personnaliser les équipes',exact:true});
-  if(await toggle.count()&&await toggle.getAttribute('aria-checked')!=='true')await toggle.click();
+  const toggle=page.getByRole('switch',{name:'Les équipes',exact:true});
+  await toggle.waitFor();
+  if(await toggle.getAttribute('aria-checked')!=='true')await toggle.click();
   const color=page.getByRole('button',{name:/Changer la couleur de/}).first();
-  if(await color.count()){await color.click();actions.push('open-team-palette');}
+  await color.waitFor();await color.click();actions.push('open-team-palette');
  }
  if(fixture.name.endsWith('-history')){
   const open=page.getByRole('button',{name:/Consulter|Voir le résumé/}).first();

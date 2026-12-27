@@ -19,8 +19,12 @@ async function shot(p, name) {
   await p.evaluate(() => document.fonts.ready);
   await p.screenshot({ path: path.join(out, name + '.png') });
 }
+async function openMatchSettings(p) {
+  await p.getByTestId('match-options').click();
+  await p.getByTestId('match-options-settings').click();
+}
 async function theme(p, name) {
-  await p.getByTestId('match-lock-settings').click();
+  await openMatchSettings(p);
   const chip = button(p, name);
   await chip.click();
   await selected(chip);
@@ -111,7 +115,7 @@ async function geometry(p, landscape) {
       // Object identity catches the original keyed Fragment remount, not only persistence.
       await p.evaluate(() => { window.__matchRoot = document.querySelector('[data-testid="match-screen"]'); });
       const before = await live(p);
-      await p.getByTestId('match-lock-settings').click();
+      await openMatchSettings(p);
       await advance(p, 7000);
       await button(p, 'Clair').click(); await selected(button(p, 'Clair'));
       await shot(p, 'parametres-clair');
@@ -142,12 +146,12 @@ async function geometry(p, landscape) {
         await p.setViewportSize({ width: 390, height: 844 });
       }
       // Lock is real UI state and all commands must remain protected.
-      await p.getByTestId('match-lock-settings').click({ delay: 650 });
-      await p.getByRole('button', { name: 'Déverrouiller les commandes' }).waitFor();
+      await p.getByTestId('match-lock').click();
+      await p.getByRole('switch', { name: 'Déverrouiller les commandes' }).waitFor();
       assert(await p.getByTestId('match-goal-0').isDisabled());
       assert(await p.getByTestId('match-pause').isDisabled());
       await selected(p.getByTestId('match-view-ring'));
-      await p.getByTestId('match-lock-settings').click({ delay: 650 });
+      await p.getByTestId('match-lock').click();
       await button(p, 'Reprendre').click();
       await advance(p, 5000);
       await p.getByTestId('match-end').click();
